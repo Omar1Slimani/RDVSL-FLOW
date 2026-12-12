@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Gestion des dérangements</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--red:#e2001a;--bg:#f2f2f3;--card:#fff;--tx:#141414;--mut:#6b6b70;--gray:#d9d9dc;--bd:#e4e4e7;--ok:#15a34a}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d0d0e;--card:#1a1a1c;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#3a3a3e;--bd:#2a2a2e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#000;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top,0px)}
+.w{max-width:820px;margin:auto;padding:0 12px}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff}
+.brand i{width:12px;height:34px;background:var(--red);border-radius:3px}
+.brand b{display:block;font-size:1.05rem}.brand small{color:#aaa;font-size:.72rem}
+.ub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 10px;color:#ccc;font-size:.8rem}
+.ub button{background:transparent;border:1px solid #555;color:#ddd;border-radius:8px;padding:5px 10px;font:inherit;cursor:pointer}
+main{max-width:820px;margin:auto;padding:14px 12px calc(30px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:.76rem;font-weight:600;color:var(--mut);margin:12px 0 4px;text-transform:uppercase;letter-spacing:.3px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:transparent}
+input[readonly]{opacity:.7}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{padding:10px 14px;border:0;border-radius:8px;background:#000;color:#fff;font:inherit;font-weight:600;cursor:pointer;font-size:.9rem}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.btn.red{background:var(--red)}.btn.ok{background:var(--ok)}.btn.sec{background:var(--gray);color:var(--tx)}
+.btn.sm{padding:8px 10px;font-size:.82rem}
+.subs{display:flex;gap:8px;margin-bottom:14px}
+.subs button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+.subs button.on{background:#000;color:#fff;border-color:#000}
+.subs span{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--red);color:#fff;font-size:.75rem}
+.tk{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
+.main{flex:1;min-width:0}
+.bar{background:var(--gray);border-radius:12px;padding:16px 10px;text-align:center;font-size:1.5rem;font-weight:700;letter-spacing:1px;cursor:pointer;user-select:none;border-left:6px solid transparent}
+.bar .sub{display:block;font-size:.75rem;font-weight:500;letter-spacing:0;margin-top:4px;opacity:.85}
+.bar.urg .nd{color:var(--red)}
+.bar.done{background:var(--ok);color:#fff}
+.bar.rej{background:var(--red);color:#fff}
+.bar.closed{background:#1b1b1d;color:#fff;border-left-color:var(--ok)}
+.bar.done .nd,.bar.rej .nd,.bar.closed .nd{color:#fff}
+.srch{display:flex;gap:8px;margin-bottom:14px}.srch input{flex:1}
+.qh{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:.9rem}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.dbar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.dbar input[type=date]{width:auto;flex:1;min-width:140px;padding:8px 10px}
+.door{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+.open .door{grid-template-rows:1fr}
+.door>div{overflow:hidden}
+.det{background:var(--card);border:1px solid var(--bd);border-radius:0 0 12px 12px;margin-top:-6px;padding:16px 12px 10px;font-size:.88rem;line-height:1.75;word-break:break-word}
+.det b{color:var(--mut);font-weight:600}
+.acts{display:flex;flex-direction:column;gap:6px;min-width:100px}
+.pick{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px}
+.empty{color:var(--mut);text-align:center;padding:26px 14px;font-size:.9rem;border:1px dashed var(--bd);border-radius:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.72rem;background:var(--red);color:#fff;font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:30}
+.ov.on{display:flex}
+.ov .card{width:100%;max-width:460px;max-height:92vh;overflow:auto;margin:0;border-top:4px solid var(--red)}
+#ov-login{z-index:40;background:rgba(0,0,0,.85)}
+.err{color:var(--red);font-size:.82rem;min-height:1.1em;margin-top:8px}
+.hide{display:none!important}
+.mut{color:var(--mut);font-size:.82rem}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="hd">
+    <div class="brand"><i></i><div><b>Gestion des dérangements</b><small>Suivi des tickets · Réseau<span id="sync"></span></small></div></div>
+    <button class="btn red hide" id="b-new">+ Création</button>
+  </div>
+  <div class="ub"><span id="who"></span><button id="logout" class="hide">Déconnexion</button></div>
+</div></header>
+
+<main>
+  <div class="srch"><input id="q" inputmode="numeric" autocomplete="off" placeholder="Rechercher un Nd (numéro complet)"><button class="btn red" id="q-go">Chercher</button></div>
+  <div id="q-res"></div>
+  <div class="subs" id="subs"></div>
+  <div id="list"></div>
+</main>
+
+<!-- Connexion -->
+<div class="ov" id="ov-login"><div class="card">
+  <b id="w-title">Bienvenue</b>
+  <div class="mut" id="w-sub" style="margin-top:4px"></div>
+  <label>ID ou nom</label>
+  <input id="w-id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ID (5 chiffres) ou nom">
+  <div id="w-login-box" class="hide"><label>Login à créer</label><input id="w-login" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex : hamza.k"></div>
+  <input id="w-pass" class="hide" type="password" autocomplete="current-password" placeholder="Mot de passe" style="margin-top:12px">
+  <input id="w-pass2" class="hide" type="password" autocomplete="new-password" placeholder="Confirmer le mot de passe" style="margin-top:8px">
+  <div class="err" id="w-msg"></div>
+  <div class="row" style="margin-top:6px"><button class="btn red" id="w-btn">Continuer</button></div>
+  <div style="text-align:center;margin-top:10px"><button id="w-back" class="hide" style="background:none;border:0;color:var(--mut);text-decoration:underline;font-size:.8rem;cursor:pointer">Changer d'ID / de nom</button></div>
+</div></div>
+
+<!-- Création / modification (IAM) -->
+<div class="ov" id="ov-form"><div class="card">
+  <b id="f-title">Création ticket dérangement</b>
+  <div class="row">
+    <div><label>Nd</label><input id="f-nd" inputmode="numeric" placeholder="0531122180"></div>
+    <div><label>Contact</label><input id="f-ct" inputmode="numeric" placeholder="0623242576"></div>
+  </div>
+  <label>Port</label><select id="f-port"></select>
+  <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" placeholder="11-10">
+  <label>Type</label><select id="f-type"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>
+  <label>Commentaire</label><textarea id="f-cm" rows="3"></textarea>
+  <div class="err" id="f-err"></div>
+  <div class="row" style="margin-top:6px"><button class="btn sec" data-close="ov-form">Annuler</button><button class="btn red" id="f-send">Création et envoi</button></div>
+</div></div>
+
+<!-- Résultat technicien Bestrave -->
+<div class="ov" id="ov-res"><div class="card">
+  <b id="m-title">Transférer</b>
+  <label>Transport</label><input id="m-tr" placeholder="Transport">
+  <label>PC</label><input id="m-pc" placeholder="PC">
+  <label>Motif</label><select id="m-mo"></select>
+  <label>Commentaire</label><textarea id="m-cm" rows="3" placeholder="Commentaire (facultatif)"></textarea>
+  <div class="row" style="margin-top:16px"><button class="btn sec" data-close="ov-res">Annuler</button><button class="btn red" id="m-ok">Envoyer</button></div>
+</div></div>
+
+<script>
+//  Remplacez par l'URL de votre Web App Apps Script (doit finir par /exec)
+const API_URL = "https://script.google.com/macros/s/AKfycbzPnV6iK2d1NIMtuQSqYZWsJGczVj6MSjRh2TG41oL40BTIFzADRZgK1RyPcMJy_jIsBg/exec";
+const POLL_MS = 10000;   // synchronisation automatique toutes les 10 s
+
+const INDOOR=`MHIN-TA-KSAR-KEBIR-1-1:1-0-11-10
+MHIN-TA-KSAR-KEBIR-2-1:1-0-16-36
+MHIN-TA-KSAR-KEBIR-2-2:1-0-14-51
+MHIN-TA-KSARKEBIR3-1:1-0-16-32
+MHIN-TA-KSARKEBIR3-2:1-0-16-32
+MHIN-TA-KSARKEBIR4-1:1-0-16-50
+MHIN-TA-KSR-OUROB1-1:1-0-16-21
+MHIT-KSR-OUROBA2-1:1-0-4-16
+MHIN-TA-KSRKBIRMARCHVR1-1:1-0-13-17
+MHIN-TA-KSRKBIRMARCHVR1-2:1-0-13-48`.split('\n');
+const OUTDOOR=`MHOU-TA-KSARLKBIRRACHIDI:1-0-12-17
+MNOT-KSR-HAYSALAM1-1:1-1-1-66
+MNOT-KSR-HAYSALAM1-2:1-1-3-24
+MNOT-KS-DARDBAGH:1-1-7-16
+MNOT-KSAR-BADR1-1:1-1-3-34
+MNOT-KSAR-BADR1-2:1-1-6-51
+MNOT-KS-DIOUAN:1-1-1-20
+MHOU-TA-KSARKBIRMASSIRA:1-0-17-55
+MHOT-KSR-DARDOUKHANE:1-0-2-53
+MHOU-TA-KSARLKBIRMRINA1:1-0-4-58
+MHOU-TA-KSARKBIRORMVAL:1-0-12-11
+MNOT-KS-BASATINE:1-1-5-35
+MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
+const MOTIFS=['normalisation pc','changement rj11','routeur défectueux','file isolé sur pc','file isolé sur transport','problème ip','problème navigation','changement jarretière au niveau répartiteur'];
+const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave'};
+
+const $=s=>document.querySelector(s);
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+// Session de l'appareil : jeton + utilisateur. Les tickets viennent de Google Sheets (localStorage = simple cache).
+const S={tickets:[],techs:[],user:null,token:'',sub:'open',day:null,dayRows:null,dayErr:''};   // day=null : aujourd'hui
+const open=new Set();let pick=null,editId=null,resId=null,resMode='tech',busy=0,lastSnap='',daySeq=0;
+S.token=load('dk_token','');S.user=load('dk_user',null);
+if(S.token&&S.user){S.tickets=load('dk_tickets',[]);S.techs=load('dk_techs',[])}else{S.token='';S.user=null}
+const cache=()=>{save('dk_tickets',S.tickets);save('dk_techs',S.techs)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ts=>{const d=new Date(ts);return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+const get=id=>S.tickets.find(t=>t.id===id);
+const prefix=p=>p.replace(/\d+-\d+$/,'');
+const opt=p=>`<option value="${esc(prefix(p))}">${esc(prefix(p))}</option>`;
+$('#f-port').innerHTML='<optgroup label="Indoor">'+INDOOR.map(opt).join('')+'</optgroup><optgroup label="Outdoor">'+OUTDOOR.map(opt).join('')+'</optgroup>';
+$('#m-mo').innerHTML=MOTIFS.map(m=>`<option>${esc(m)}</option>`).join('');
+
+/* ===================== Connexion Google Apps Script ===================== */
+// Form-urlencoded => Apps Script remplit e.parameter ; réponse JSON
+async function api(params){
+  if(!API_URL||API_URL.includes('XXXX'))throw new Error('URL Apps Script non configurée');
+  const q={...params};if(S.token)q.token=S.token;
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams(q).toString(),redirect:'follow'});
+  const j=JSON.parse(await r.text());
+  if(j&&j.auth&&S.token)showLogin(j.message);   // session expirée ou invalide
+  return j;
+}
+function setSync(s,m){
+  const e=$('#sync');
+  e.textContent=s==='ok'?' · ● synchronisé':s==='busy'?' · … envoi':s==='off'?' · ○ hors ligne':' · ✗ '+(m||'erreur');
+  e.style.color=s==='ok'?'#4ade80':s==='busy'?'#aaa':'#f87171';
+}
+// Lecture : tickets visibles par cet utilisateur
+async function sync(){
+  if(!S.token||busy||document.hidden)return;
+  try{
+    const r=await api({action:'getAll'});
+    if(!r.success)throw new Error(r.message);
+    if(busy||!S.token)return;
+    const snap=JSON.stringify([r.tickets,r.techs]);
+    if(snap!==lastSnap){
+      lastSnap=snap;S.tickets=r.tickets;S.techs=r.techs||[];
+      cache();render();
+    }
+    setSync('ok');
+  }catch(e){if(S.token)setSync(navigator.onLine?'err':'off',e.message)}
+}
+// Écriture : en cas d'échec on prévient puis on resynchronise
+async function send(params){
+  busy++;setSync('busy');
+  try{
+    const r=await api(params);
+    if(!r.success)throw new Error(r.message||'Erreur serveur');
+    setSync('ok');
+  }catch(e){
+    if(S.token){
+      setSync('err',e.message);
+      alert("Échec de l'enregistrement : "+(e.message||'erreur')+"\nLes données vont être rechargées.");
+      lastSnap='';
+    }
+  }finally{
+    busy--;
+    if(!busy)sync();
+  }
+}
+// Applique un patch (forme "feuille") sur le ticket local
+function applyLocal(t,p){
+  const r={...p};
+  if('transport' in r||'pc' in r||'motif' in r||'resultAt' in r||'resultComment' in r){
+    if(!r.motif&&!r.transport&&!r.pc&&!r.resultComment)t.result=null;
+    else t.result={transport:r.transport,pc:r.pc,motif:r.motif,comment:r.resultComment,at:r.resultAt};
+    delete r.transport;delete r.pc;delete r.motif;delete r.resultAt;delete r.resultComment;
+  }
+  Object.assign(t,r);
+}
+// Mise à jour immédiate à l'écran + envoi à Google Sheets
+function patchTicket(t,p){
+  applyLocal(t,p);cache();render();
+  send({action:'updateTicket',id:t.id,patch:JSON.stringify(p)});
+}
+
+/* ===================== Connexion / session ===================== */
+const wLabels={id:'Continuer',create:'Enregistrer',login:'Se connecter'};
+let wStep='id',wInfo=null;
+function wMsg(m){$('#w-msg').textContent=m||''}
+function wSet(step){
+  wStep=step;wMsg('');
+  const create=step==='create',tech=!!(wInfo&&wInfo.role==='tech');
+  $('#w-id').readOnly=step!=='id';
+  $('#w-back').classList.toggle('hide',step==='id');
+  $('#w-login-box').classList.toggle('hide',!(create&&tech));
+  $('#w-pass').classList.toggle('hide',step==='id');
+  $('#w-pass2').classList.toggle('hide',!create);
+  $('#w-pass').placeholder=create?'Nouveau mot de passe (6 caractères min.)':'Mot de passe';
+  $('#w-pass').autocomplete=create?'new-password':'current-password';
+  ['#w-pass','#w-pass2','#w-login'].forEach(s=>{$(s).value=''});
+  $('#w-title').textContent=create?'Créez votre accès':step==='login'?'Connexion':'Bienvenue';
+  $('#w-sub').textContent=create
+    ?(tech?'ID reconnu : '+wInfo.name+'. Choisissez votre login et votre mot de passe.':'Première connexion : choisissez un mot de passe personnel.')
+    :step==='login'?'Bonjour '+wInfo.name+', entrez votre mot de passe.'
+    :'Entrez votre ID (technicien Bestrave) ou votre nom (technicien IAM / orienteur).';
+  $('#w-btn').textContent=wLabels[step];
+  setTimeout(()=>(step==='id'?$('#w-id'):(create&&tech?$('#w-login'):$('#w-pass'))).focus(),100);
+}
+function clearSession(){
+  ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;
+}
+function applyHeader(){
+  const u=S.user;
+  $('#who').textContent=u?ROLE[u.role]+' · '+u.name:'';
+  $('#logout').classList.toggle('hide',!u);
+  $('#b-new').classList.toggle('hide',!(u&&u.role==='iam'));
+}
+function showLogin(msg){
+  clearSession();applyHeader();
+  $('#list').innerHTML='';$('#subs').innerHTML='';$('#sync').textContent='';$('#q-res').innerHTML='';$('#q').value='';
+  document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));
+  wInfo=null;$('#w-id').value='';
+  $('#ov-login').classList.add('on');wSet('id');
+  if(msg)wMsg(msg);
+}
+function startSession(r){
+  clearSession();
+  S.token=r.token;S.user={name:r.name,role:r.role};
+  save('dk_token',S.token);save('dk_user',S.user);
+  $('#ov-login').classList.remove('on');
+  S.sub='open';render();sync();
+}
+$('#logout').onclick=()=>{if(confirm('Se déconnecter ?'))showLogin()};
+$('#w-back').onclick=()=>{wInfo=null;wSet('id');$('#w-id').focus()};
+$('#w-btn').onclick=async()=>{
+  const id=$('#w-id').value.trim(),btn=$('#w-btn');
+  if(!id){wMsg('Entrez votre ID ou votre nom.');return}
+  btn.disabled=true;btn.textContent='Veuillez patienter...';
+  try{
+    if(wStep==='id'){
+      const r=await api({action:'checkUser',identifier:id});
+      if(!r.success){wMsg(r.message||'ID ou nom introuvable.');return}
+      wInfo=r;wSet(r.hasPassword?'login':'create');
+    }else if(wStep==='create'){
+      const pw=$('#w-pass').value,lg=$('#w-login').value.trim().toLowerCase();
+      if(wInfo.role==='tech'&&!/^[a-z0-9._-]{3,20}$/.test(lg)){wMsg('Login invalide (3 à 20 caractères : lettres, chiffres, . _ -).');return}
+      if(pw.length<6){wMsg('6 caractères minimum.');return}
+      if(pw!==$('#w-pass2').value){wMsg('Les mots de passe ne correspondent pas.');return}
+      const r=await api({action:'setup',identifier:id,password:pw,login:lg});
+      if(!r.success){wMsg(r.message||"Échec de l'enregistrement.");return}
+      startSession(r);
+    }else{
+      const r=await api({action:'login',identifier:id,password:$('#w-pass').value});
+      if(!r.success){wMsg(r.message||'Mot de passe incorrect.');return}
+      startSession(r);
+    }
+  }catch(e){
+    console.error(e);wMsg(e.message&&e.message.includes('configurée')?e.message:'Impossible de contacter le serveur.');
+  }finally{
+    btn.disabled=false;btn.textContent=wLabels[wStep];
+  }
+};
+['#w-id','#w-login','#w-pass','#w-pass2'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#w-btn').click()}));
+
+/* ===================== Interface ===================== */
+const isClosed=t=>t.status==='valide';
+const sameDay=ts=>new Date(ts).toDateString()===new Date().toDateString();
+const tm=ts=>new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+function statusText(t){
+  if(t.status==='valide')return '✔ Validé le '+fmt(t.validatedAt);
+  return {new:'En attente orienteur',assigned:'Chez '+esc(t.assignedTo),done:'Traité — à valider',rejected:'Non validé'+(t.assignedTo?' — chez '+esc(t.assignedTo):'')}[t.status]||'';
+}
+function ticket(t,sub,actions,force){
+  const cls=t.status==='valide'?'closed':t.status==='done'?'done':t.status==='rejected'?'rej':'';
+  const det=`<b>Nd :</b> ${esc(t.nd)}<br><b>Contact :</b> ${esc(t.contact)}<br><b>Port :</b> ${esc(t.port)}<br><b>Type :</b> ${t.type==='urgent'?'<span class="badge">URGENT</span>':'Moyen'}<br><b>Commentaire IAM :</b> ${esc(t.comment)||'—'}<br><b>Envoyé le :</b> ${fmt(t.createdAt)}`
+   +(t.editedAt?`<br><b>Modifié le :</b> ${fmt(t.editedAt)}`:'')
+   +(t.assignedTo?`<br><b>Technicien :</b> ${esc(t.assignedTo)}`:'')
+   +(t.result?`<br><b>Transport :</b> ${esc(t.result.transport)}<br><b>PC :</b> ${esc(t.result.pc)}<br><b>Motif :</b> ${esc(t.result.motif)}<br><b>Commentaire technicien :</b> ${esc(t.result.comment)||'—'}<br><b>Traité le :</b> ${fmt(t.result.at)}`:'')
+   +(t.status==='rejected'?'<br><b>Statut :</b> Ticket non validé':'')
+   +(t.status==='valide'?`<br><b>Validé le :</b> ${fmt(t.validatedAt)}`:'');
+  return `<div class="tk ${open.has(t.id)||force?'open':''}" data-id="${t.id}"><div class="main">
+    <div class="bar ${cls} ${t.type==='urgent'?'urg':''}" data-act="toggle"><span class="nd">${esc(t.nd)}</span><span class="sub">${sub}</span></div>
+    <div class="door"><div><div class="det">${det}</div></div></div></div>${actions?`<div class="acts">${actions}</div>`:''}</div>`;
+}
+
+function build(t){
+  const p=S.user.role,A=(a,l,c='')=>`<button class="btn sm ${c}" data-act="${a}">${l}</button>`;
+  if(t.status==='valide')return ticket(t,'✔ Validé le '+fmt(t.validatedAt)+(t.assignedTo?'<br>'+esc(t.assignedTo):''),'');
+  if(p==='iam'){
+    const s={new:'En attente orienteur',assigned:'Chez '+esc(t.assignedTo),done:'Traité — à valider',rejected:'Non validé — chez '+esc(t.assignedTo)}[t.status];
+    return ticket(t,s,(t.status==='done'?A('valid','Validé','ok')+A('invalid','Non validé','red'):A('iclose','Clôturer','ok'))+A('edit','Modifier','sec')+A('del','Supprimer','red'));
+  }
+  if(p==='enr'){
+    let s='Reçu le '+fmt(t.createdAt),a='';
+    if(t.status==='new'||t.status==='rejected'){
+      if(t.status==='rejected')s='Ticket non validé<br>Reçu le '+fmt(t.createdAt);
+      a=pick===t.id?`<div class="pick">${S.techs.length?'':'<span class="mut" style="padding:4px">Aucun technicien inscrit.</span>'}${S.techs.map(n=>`<button class="btn sm" data-act="assign" data-n="${esc(n)}">${esc(n)}</button>`).join('')}<button class="btn sec sm" data-act="pickx">Annuler</button></div>`:A('pick','Transférer');
+    }
+    if(t.status==='assigned'){s+='<br>→ '+esc(t.assignedTo);a=A('recall','Récupérer','sec')}
+    if(t.status==='done')s+='<br>✔ '+esc(t.assignedTo)+' a terminé';
+    return ticket(t,s,a);
+  }
+  const s={assigned:'Reçu le '+fmt(t.createdAt),done:'Envoyé — en attente de validation',rejected:'Non validé — à corriger'}[t.status];
+  const a={assigned:A('tdone','Transférer'),done:A('tedit','Modifier','sec'),rejected:A('tedit','Corriger','sec')}[t.status];
+  return ticket(t,s,a);
+}
+
+function render(){
+  if(!S.user)return;
+  applyHeader();
+  const p=S.user.role,me=S.user.name;
+  let V=[...S.tickets].sort((a,b)=>b.createdAt-a.createdAt);
+  if(p==='tech')V=V.filter(t=>t.assignedTo===me&&t.status!=='new');
+  // "Traités" = clôturés AUJOURD'HUI seulement : la liste repart de zéro chaque jour
+  const O=V.filter(t=>!isClosed(t)),C=V.filter(t=>isClosed(t)&&t.validatedAt&&sameDay(t.validatedAt));
+  $('#subs').innerHTML=`<button data-s="open" class="${S.sub==='open'?'on':''}">Non traités<span>${O.length}</span></button><button data-s="closed" class="${S.sub==='closed'?'on':''}">Traités<span>${C.length}</span></button>`;
+  if(p==='enr'&&S.sub==='closed'){$('#list').innerHTML=dayView(C);return}   // orienteur : tableau du jour + navigation par date
+  const L=S.sub==='open'?O:C;
+  if(!L.length)$('#list').innerHTML=`<div class="empty">${S.sub==='open'?'Aucun dérangement non traité.':'Aucun ticket traité aujourd\'hui.'}</div>`;
+  else $('#list').innerHTML=L.map(build).join('');
+}
+
+/* ===== Orienteur : tableau des tickets clôturés, par jour ===== */
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey=()=>ymd(new Date());
+const shiftDay=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+function setDay(k){
+  S.day=(!k||k>=todayKey())?null:k;S.dayRows=null;S.dayErr='';
+  if(S.day)loadDay();else{daySeq++;render()}
+}
+async function loadDay(){
+  const my=++daySeq,k=S.day;S.dayRows=null;S.dayErr='';render();
+  try{
+    const r=await api({action:'getDay',day:k});
+    if(my!==daySeq||!S.token)return;
+    if(!r.success)throw new Error(r.message||'Erreur');
+    S.dayRows=r.tickets;
+  }catch(e){
+    if(my!==daySeq||!S.token)return;
+    S.dayRows=[];S.dayErr=navigator.onLine?(e.message||'Erreur'):'Hors ligne';
+  }
+  render();
+}
+function dayView(C){
+  const k=S.day||todayKey(),isT=!S.day,rows=isT?C:S.dayRows;
+  const ok=Array.isArray(rows)&&rows.length>0;
+  const bar=`<div class="dbar"><button class="btn sm sec" data-act="dprev" title="Jour précédent">‹</button><input type="date" id="d-pick" value="${k}" max="${todayKey()}"><button class="btn sm sec" data-act="dnext" title="Jour suivant" ${isT?'disabled':''}>›</button>${isT?'':'<button class="btn sm sec" data-act="dtoday">Aujourd\'hui</button>'}<button class="btn sm" data-act="dcopy" ${ok?'':'disabled'}>Copier le tableau</button></div>`;
+  let body;
+  if(rows===null)body='<div class="empty">Chargement...</div>';
+  else if(S.dayErr)body=`<div class="empty">${esc(S.dayErr)}</div>`;
+  else if(!rows.length)body=`<div class="empty">${isT?'Aucun ticket traité aujourd\'hui.':'Aucun ticket traité ce jour.'}</div>`;
+  else body=closedTable(rows);
+  return bar+body;
+}
+// Styles EN LIGNE et couleurs fixes : le tableau se colle dans un mail avec exactement la même forme
+const TS='border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:top;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000;';
+function closedTable(L){
+  const th=h=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${h}</th>`;
+  const td=(v,wrap)=>`<td style="${TS}background:#fff;${wrap?'min-width:130px':'white-space:nowrap'}">${v||'—'}</td>`;
+  const rows=[...L].sort((a,b)=>b.validatedAt-a.validatedAt).map(t=>{
+    const r=t.result||{};
+    return `<tr>${td(esc(t.nd))}${td(esc(t.contact))}${td(esc(t.port))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(tm(t.validatedAt))}</tr>`;
+  }).join('');
+  const head=['Nd','Contact','Port','Technicien','Transport','PC','Motif','Commentaire','Clôture'].map(th).join('');
+  return `<div class="tw" style="background:#fff"><table id="cl-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head}</tr>${rows}</table></div>`;
+}
+// Copie le tableau (HTML mis en forme + texte brut) pour le coller dans un mail
+async function copyTable(btn){
+  const el=$('#cl-tbl');if(!el)return;
+  const html=el.outerHTML;
+  const text=[...el.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
+  let ok=false;
+  try{
+    if(navigator.clipboard&&window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);
+      ok=true;
+    }
+  }catch(e){}
+  if(!ok){   // solution de secours : sélection + copie
+    try{
+      const rg=document.createRange();rg.selectNode(el);
+      const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);
+      ok=document.execCommand('copy');sl.removeAllRanges();
+    }catch(e){}
+  }
+  btn.textContent=ok?'✔ Copié':'Copie impossible';
+  setTimeout(()=>{if(btn.isConnected)btn.textContent='Copier le tableau'},2000);
+}
+
+function openForm(t){
+  editId=t?t.id:null;
+  $('#f-title').textContent=t?'Modifier le ticket':'Création ticket dérangement';
+  $('#f-send').textContent=t?'Enregistrer':'Création et envoi';
+  const m=t?t.port.match(/^(.*?)(\d+-\d+)$/):null;
+  $('#f-nd').value=t?t.nd:'';$('#f-ct').value=t?t.contact:'';
+  $('#f-port').value=m?m[1]:$('#f-port').options[0].value;
+  $('#f-suf').value=m?m[2]:'';
+  $('#f-type').value=t?t.type:'moyen';$('#f-cm').value=t?t.comment:'';
+  $('#f-err').textContent='';$('#ov-form').classList.add('on');
+}
+function openRes(t,edit,mode){
+  resId=t.id;resMode=mode||'tech';
+  $('#m-title').textContent=resMode==='iam'?'Clôturer le ticket':edit?'Modifier les données':'Transférer';
+  $('#m-ok').textContent=resMode==='iam'?'Clôturer':'Envoyer';
+  $('#m-tr').value=t.result?t.result.transport:'';$('#m-pc').value=t.result?t.result.pc:'';
+  $('#m-cm').value=t.result?(t.result.comment||''):'';
+  $('#m-mo').value=t.result&&t.result.motif?t.result.motif:MOTIFS[0];
+  $('#ov-res').classList.add('on');
+}
+$('#b-new').onclick=()=>openForm(null);
+$('#f-send').onclick=()=>{
+  const nd=$('#f-nd').value.trim(),ct=$('#f-ct').value.trim(),suf=$('#f-suf').value.trim(),e=$('#f-err');
+  if(!/^\d{6,12}$/.test(nd))return e.textContent='Nd invalide.';
+  if(!/^\d{6,12}$/.test(ct))return e.textContent='Contact invalide.';
+  if(!/^\d+-\d+$/.test(suf))return e.textContent='Entrez les 2 derniers chiffres du port, ex : 11-10';
+  const d={nd,contact:ct,port:$('#f-port').value+suf,type:$('#f-type').value,comment:$('#f-cm').value.trim()};
+  $('#ov-form').classList.remove('on');S.sub='open';
+  if(editId){
+    patchTicket(get(editId),{...d,editedAt:Date.now()});
+  }else{
+    const t={id:'t'+Date.now(),...d,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
+    S.tickets.push(t);cache();render();
+    send({action:'createTicket',ticket:JSON.stringify({id:t.id,...d,createdAt:t.createdAt})});
+  }
+};
+$('#m-ok').onclick=()=>{
+  const t=get(resId);if(!t)return;
+  $('#ov-res').classList.remove('on');
+  const d={transport:$('#m-tr').value.trim(),pc:$('#m-pc').value.trim(),motif:$('#m-mo').value,resultComment:$('#m-cm').value.trim(),resultAt:Date.now()};
+  if(resMode==='iam')patchTicket(t,{...d,assignedTo:S.user.name,status:'valide',validatedAt:Date.now()});   // clôture directe : l'IAM est le technicien
+  else patchTicket(t,{...d,status:'done'});
+};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
+$('#list').addEventListener('change',e=>{if(e.target.id==='d-pick'&&e.target.value)setDay(e.target.value)});
+$('#subs').onclick=e=>{const s=e.target.closest('[data-s]');if(s){S.sub=s.dataset.s;render()}};
+
+$('#list').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a0=el.dataset.act;   // barre de date + copie du tableau (orienteur)
+  if(a0==='dprev')return setDay(shiftDay(S.day||todayKey(),-1));
+  if(a0==='dnext')return setDay(shiftDay(S.day||todayKey(),1));
+  if(a0==='dtoday')return setDay(null);
+  if(a0==='dcopy')return copyTable(el);
+  const row=el.closest('.tk'),t=get(row.dataset.id),a=el.dataset.act;
+  if(!t)return;
+  if(a==='toggle'){open.has(t.id)?open.delete(t.id):open.add(t.id);row.classList.toggle('open');return}
+  if(a==='edit')return openForm(t);
+  if(a==='tdone')return openRes(t,false);
+  if(a==='tedit')return openRes(t,true);
+  if(a==='pick'){pick=t.id;return render()}
+  if(a==='pickx'){pick=null;return render()}
+  if(a==='assign'){pick=null;return patchTicket(t,{assignedTo:el.dataset.n,status:'assigned',transport:'',pc:'',motif:'',resultComment:'',resultAt:''})}
+  if(a==='iclose')return openRes(t,false,'iam');
+  if(a==='del'){if(confirm('Supprimer définitivement ce ticket ?\nIl sera effacé de toutes les interfaces et du tableau.')){S.tickets=S.tickets.filter(x=>x.id!==t.id);open.delete(t.id);cache();render();send({action:'deleteTicket',id:t.id})}return}
+  if(a==='recall')return patchTicket(t,{assignedTo:null,status:'new'});
+  if(a==='valid')return patchTicket(t,{status:'valide',validatedAt:Date.now()});
+  if(a==='invalid')return patchTicket(t,{status:'rejected'});
+});
+
+/* ===================== Recherche par Nd ===================== */
+let qSeq=0;
+function clearSearch(){qSeq++;$('#q').value='';$('#q-res').innerHTML=''}
+async function doSearch(){
+  const v=$('#q').value.replace(/\D/g,''),box=$('#q-res');
+  if(v.length<6){box.innerHTML='<div class="empty" style="margin-bottom:14px">Entrez le Nd complet.</div>';return}
+  box.innerHTML='<div class="mut" style="margin-bottom:14px">Recherche...</div>';
+  const my=++qSeq;
+  try{
+    const r=await api({action:'searchTicket',nd:v});
+    if(my!==qSeq||!S.token)return;
+    if(!r.success){box.innerHTML=`<div class="empty" style="margin-bottom:14px">${esc(r.message||'Erreur')}</div>`;return}
+    const head=`<div class="qh"><b>Résultat pour ${esc(v)} (${r.tickets.length})</b><button class="btn sm sec" data-act="qclose">✕ Fermer</button></div>`;
+    box.innerHTML=r.tickets.length
+      ?head+r.tickets.map(t=>ticket(t,statusText(t),'',true)).join('')+'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">'
+      :head+'<div class="empty" style="margin-bottom:14px">Aucun ticket trouvé pour ce Nd.</div>';
+  }catch(e){if(my===qSeq)box.innerHTML='<div class="empty" style="margin-bottom:14px">Impossible de contacter le serveur.</div>'}
+}
+$('#q-go').onclick=doSearch;
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
+$('#q').addEventListener('input',()=>{
+  const v=$('#q').value.replace(/\D/g,'');
+  if(!$('#q').value){clearSearch();return}
+  if(v.length===10)doSearch();   // Nd complet saisi : résultat immédiat
+});
+$('#q-res').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  if(el.dataset.act==='qclose')return clearSearch();
+  if(el.dataset.act==='toggle')el.closest('.tk').classList.toggle('open');
+});
+
+// Démarrage : écran de connexion, ou affichage immédiat depuis le cache puis synchronisation
+if(S.token&&S.user){render();sync()}else{showLogin()}
+setInterval(sync,POLL_MS);
+// Changement de jour (page restée ouverte) : "Traités" repart de zéro
+let curDay=new Date().toDateString();
+setInterval(()=>{if(new Date().toDateString()!==curDay){curDay=new Date().toDateString();render();sync()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+window.addEventListener('online',sync);
+</script>
+</body>
+</html>
