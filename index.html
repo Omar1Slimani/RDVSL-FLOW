@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <title>Gestion des dérangements</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <style>
-:root{--red:#e2001a;--bg:#f2f2f3;--card:#fff;--tx:#141414;--mut:#6b6b70;--gray:#d9d9dc;--bd:#e4e4e7;--ok:#15a34a}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d0d0e;--card:#1a1a1c;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#3a3a3e;--bd:#2a2a2e}}
+:root{color-scheme:dark;--red:#e2001a;--bg:#050505;--card:#111113;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#2a2a2e;--bd:#242428;--ok:#15a34a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:#000;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:10;padding-top:env(safe-area-inset-top,0px)}
 .w{max-width:820px;margin:auto;padding:0 12px}
 .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff}
@@ -62,36 +61,276 @@ input[readonly]{opacity:.7}
 .err{color:var(--red);font-size:.82rem;min-height:1.1em;margin-top:8px}
 .hide{display:none!important}
 .mut{color:var(--mut);font-size:.82rem}
+/* Création automatique */
+.bar.incomplete{border-left-color:#f59e0b}
+.bar.incomplete:not(.done):not(.rej):not(.closed){background:#fff0d5;color:#573800}
+.missing-tag{display:inline-block;background:#f59e0b;color:#302000;border-radius:6px;padding:3px 8px;font-size:.73rem;font-weight:700;letter-spacing:0;margin-top:7px}
+.missing-field{color:#b45309;font-weight:600}
+.missing-field{color:#fbbf24}
+.mode-choice{display:block;width:100%;text-align:left;margin-top:12px;padding:16px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;color:var(--tx);font:inherit;cursor:pointer}
+.mode-choice strong{display:block;font-size:.95rem;margin-bottom:4px}
+.mode-choice:hover,.mode-choice:focus-visible{border-color:var(--red)}
+#ov-import .card{max-width:680px}
+.import-summary{border-radius:8px;background:var(--bg);padding:12px;margin:12px 0;font-size:.85rem;line-height:1.5}
+.import-warning{color:var(--tx);border-left:4px solid #f59e0b;padding:8px 10px;background:var(--bg);border-radius:5px;font-size:.84rem;margin-bottom:8px}
+.import-row{border:1px solid var(--bd);border-radius:10px;padding:11px;margin:8px 0;overflow-wrap:anywhere}
+.import-row.incomplete{border-left:4px solid #f59e0b}
+.import-row label{margin:8px 0 4px}
+.import-data{font-size:.82rem;line-height:1.6;color:var(--mut)}
+.import-actions{position:sticky;bottom:-14px;background:var(--card);padding:12px 0 4px;border-top:1px solid var(--bd)}
+#import-actions .row{flex-wrap:wrap}
+#i-status{white-space:pre-line}
+
+/* ===================== Écran de connexion (Maroc Telecom) ===================== */
+#ov-login{display:none;align-items:flex-start;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:#0a0607;color-scheme:dark;z-index:40;
+  padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
+#ov-login.on{display:flex}
+#ov-login::before{content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(70% 50% at 50% 14%,rgba(226,0,26,.42),transparent 72%),radial-gradient(60% 40% at 100% 100%,rgba(226,0,26,.16),transparent 70%)}
+.lg{position:relative;width:100%;max-width:420px;margin:auto;padding:28px 24px 22px;border-radius:26px;color:#f6eeee;
+  background:linear-gradient(165deg,rgba(74,10,18,.88),rgba(20,11,13,.96) 62%);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 0 90px rgba(226,0,26,.30),0 30px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+.lg-brand{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.lg-logo{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,#ff3347,#c4001a);box-shadow:0 8px 22px rgba(226,0,26,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.lg-logo svg{width:28px;height:28px}
+.lg-logo.has-img{display:block;width:auto;height:auto;background:none;box-shadow:none;border-radius:0}
+.lg-logo.has-img img{display:block;width:auto;height:auto;max-width:min(200px,70vw);max-height:76px;object-fit:contain}
+.lg-brand.has-logo{flex-direction:column;align-items:center;gap:12px;text-align:center;margin-bottom:24px}
+.lg-brand.has-logo b{font-size:1.05rem}
+.lg-brand b{display:block;font-size:1.08rem;line-height:1.25;letter-spacing:.1px}
+.lg-brand small{display:block;margin-top:2px;color:#b9a9ab;font-size:.82rem}
+.lg h1{margin:0 0 6px;font-size:1.55rem;line-height:1.2;font-weight:700;letter-spacing:-.2px}
+.lg-sub{margin:0 0 6px;color:#b9a9ab;font-size:.93rem;line-height:1.5;min-height:1.4em}
+.lg .fld{margin-top:16px}
+.lg label{display:block;margin:0 0 7px;font-size:.88rem;font-weight:600;color:#eadfe0;text-transform:none;letter-spacing:0}
+.lg input{width:100%;height:54px;padding:0 16px;font-size:1rem;color:#fff;background:rgba(0,0,0,.38);
+  border:1px solid rgba(255,255,255,.09);border-bottom:2px solid rgba(255,255,255,.14);border-radius:14px;
+  transition:border-color .2s,box-shadow .2s,background .2s;-webkit-appearance:none;appearance:none}
+.lg input::placeholder{color:#7f6f72}
+.lg input:focus{outline:0;background:rgba(0,0,0,.5);border-color:rgba(255,255,255,.18);border-bottom-color:#ff2a42;box-shadow:0 0 0 4px rgba(226,0,26,.22)}
+.lg input[readonly]{opacity:.65}
+.lg input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:inset 0 0 0 100px #1c0f12;caret-color:#fff}
+.pw{position:relative}
+.pw input{padding-right:54px}
+.eye{position:absolute;top:0;right:0;width:54px;height:54px;display:grid;place-items:center;border:0;background:none;color:#9b8a8d;cursor:pointer;border-radius:0 14px 14px 0}
+.eye:hover,.eye.on{color:#fff}
+.eye:focus-visible{outline:2px solid #ff2a42;outline-offset:-4px}
+.eye svg{width:22px;height:22px}
+.eye .off{display:none}.eye.on .on-i{display:none}.eye.on .off{display:block}
+.meter{height:3px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.meter i{display:block;height:100%;width:0;border-radius:3px;background:#ff5a5f;transition:width .25s,background .25s}
+.meter[data-l="2"] i{width:66%;background:#f5a524}
+.meter[data-l="1"] i{width:33%;background:#ff5a5f}
+.meter[data-l="3"] i{width:100%;background:#3ddc84}
+.mhint{margin-top:7px;font-size:.84rem;color:#b9a9ab}
+.mhint[data-l="1"]{color:#ff8a8e}.mhint[data-l="2"]{color:#f7bd5a}.mhint[data-l="3"]{color:#4be08f}
+.lg .err{min-height:1.3em;margin:12px 0 0;padding:0;color:#ff8a8e;font-size:.9rem;line-height:1.4}
+.lg .err:not(:empty){padding:10px 12px;border-radius:10px;background:rgba(226,0,26,.14);border:1px solid rgba(255,90,95,.35)}
+.go{width:100%;height:56px;margin-top:14px;border:0;border-radius:16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-size:1.02rem;font-weight:700;color:#fff;
+  background:linear-gradient(180deg,#ff2f45,#d0001a);box-shadow:0 10px 28px rgba(226,0,26,.42),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:transform .12s,filter .2s}
+.go:hover{filter:brightness(1.08)}.go:active{transform:translateY(1px) scale(.995)}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go:disabled{cursor:progress;filter:saturate(.75) brightness(.9)}
+.go.loading::before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lgspin .7s linear infinite}
+@keyframes lgspin{to{transform:rotate(360deg)}}
+.lnk{display:block;margin:14px auto 0;padding:10px 14px;background:none;border:0;color:#b9a9ab;font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:8px}
+.lnk:hover{color:#fff}.lnk:focus-visible{outline:2px solid #ff2a42}
+.lg-foot{margin:10px 0 0;text-align:center;color:#7f6f72;font-size:.78rem}
+@media (max-width:380px){.lg{padding:22px 16px 18px;border-radius:22px}.lg h1{font-size:1.4rem}.lg-logo{width:46px;height:46px}}
+@media (max-height:600px){#ov-login{padding-top:calc(10px + env(safe-area-inset-top,0px))}.lg{padding-top:18px}.lg-brand{margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){.lg *,.go{transition:none!important}.go.loading::before{animation-duration:1.6s}}
+
+/* ===================== Adaptation téléphones / tablettes ===================== */
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+input,select,textarea{font-size:16px}              /* évite le zoom automatique sur iPhone */
+.btn,.subs button,.mode-choice{min-height:44px}
+.ov .card{max-height:92vh;max-height:92dvh}
+.hd{flex-wrap:nowrap}.brand{min-width:0}.brand small{display:block}#b-new{white-space:nowrap;flex:none}
+.tk{width:100%}
+@media (max-width:560px){
+  .w,main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .brand b{font-size:.98rem}
+  .srch{flex-wrap:wrap}.srch input{flex:1 1 100%}.srch .btn{flex:1 1 100%}
+  .tk{flex-direction:column;gap:6px}
+  .tk .main{width:100%}
+  .acts{flex-direction:row;flex-wrap:wrap;min-width:0;width:100%}
+  .acts .btn{flex:1 1 calc(50% - 6px)}
+  .pick{width:100%}
+  .bar{font-size:1.3rem;padding:14px 8px}
+  .ov{align-items:flex-end;padding:0}
+  .ov .card{max-width:none;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+  .ov .row{flex-wrap:wrap}
+  #ov-form .row>div{flex:1 1 100%}
+  .row>.btn{flex:1 1 calc(50% - 4px)}
+  .dbar input[type=date]{flex:1 1 100%;order:-1}
+  .import-actions{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:900px){.w,main{max-width:980px}}
+.rep-tag{display:inline-block;background:#1d4ed8;color:#fff;border-radius:6px;padding:3px 8px;font-size:.73rem;font-weight:700;letter-spacing:0;margin:7px 0 0 6px;vertical-align:middle}
+.bar.done .rep-tag,.bar.rej .rep-tag,.bar.closed .rep-tag{background:#fff;color:#1d4ed8}
+.rep-txt{color:#2563eb;font-weight:600}
+.rep-txt{color:#7aa2ff}
+/* Menu ⋯ (actions du ticket) */
+.main{position:relative}
+.bar{padding-left:52px;padding-right:52px}
+.kebab-wrap{position:absolute;top:8px;right:8px;z-index:6}
+.kebab{width:38px;height:38px;padding:0;display:grid;place-items:center;border:1px solid rgba(127,127,127,.35);border-radius:10px;cursor:pointer;color:var(--tx);background:rgba(127,127,127,.2)}
+.kebab svg{width:20px;height:20px}
+.kebab.done,.kebab.rej,.kebab.closed{color:#fff;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35)}
+.kebab.incomplete{color:#573800;background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.2)}
+.kebab:hover{filter:brightness(1.15)}
+.kebab:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.menu{display:none;position:absolute;top:44px;right:0;min-width:180px;max-width:80vw;padding:6px;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.menu.up{top:auto;bottom:44px}
+.tk.menu-open{position:relative;z-index:20}
+.tk.menu-open .menu{display:block}
+.menu .btn{display:block;width:100%;text-align:left;background:transparent;color:var(--tx);padding:12px;border-radius:9px;font-size:.92rem}
+.menu .btn:hover,.menu .btn:focus-visible{background:rgba(127,127,127,.18)}
+.menu .pick{border:0;padding:0;background:none}
+
+/* ===================== Design : noir + en-tête rouge arrondi ===================== */
+html,body{background:var(--bg)}
+.hero{position:relative;z-index:1;color:#fff;border-radius:0 0 34px 34px;
+  padding:calc(26px + env(safe-area-inset-top,0px)) 0 70px;
+  background:radial-gradient(90% 140% at 100% 0%,rgba(255,255,255,.14),transparent 55%),linear-gradient(135deg,#ee0020 0%,#d0001a 55%,#a80016 100%);
+  box-shadow:0 20px 50px rgba(226,0,26,.25)}
+.hero .w{padding-left:20px;padding-right:20px}
+.hero-row{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.hero-txt{min-width:0}
+.kicker{display:block;font-size:.82rem;font-weight:500;letter-spacing:.3em;color:rgba(255,255,255,.92)}
+.hero h1{margin:10px 0 6px;font-size:clamp(1.55rem,5.4vw,2.2rem);line-height:1.15;font-weight:800;letter-spacing:-.3px}
+#today{margin:0;font-size:.98rem;color:rgba(255,255,255,.85)}
+.app-logo{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;color:#fff;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+.app-logo svg{width:26px;height:26px}
+.app-logo.has-img{display:block;width:auto;height:auto;background:none;border:0;border-radius:0}
+.app-logo.has-img img{display:block;width:auto;height:auto;max-height:46px;max-width:min(150px,36vw);object-fit:contain}
+.hero-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}
+.who-box{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:.86rem;color:rgba(255,255,255,.95)}
+.who-box #sync{font-size:.78rem}
+.tb-act{display:flex;align-items:center;gap:8px;flex:none}
+#b-new{background:#fff;color:#c4001a;border-radius:14px;padding:11px 16px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.22);white-space:nowrap}
+#b-new:hover{background:#fff2f3}
+#logout{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:1px solid rgba(255,255,255,.4);border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:.88rem;cursor:pointer}
+#logout:hover{background:rgba(255,255,255,.26)}
+#logout svg{width:20px;height:20px}
+.lo-t{display:none}
+@media (min-width:640px){.lo-t{display:inline}}
+main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
+.srch{margin-bottom:16px;padding:12px;background:var(--card);border:1px solid #26262b;border-radius:22px;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.srch input{height:50px;border-radius:14px;background:var(--bg)}
+.srch .btn{border-radius:14px}
+.btn{background:#222226}
+.btn.red{background:linear-gradient(180deg,#ff2f45,#d0001a)}
+.card{background:var(--card);border-color:#26262b}
+.subs button{background:#111113;border-radius:14px;min-height:50px}
+.subs button.on{background:linear-gradient(180deg,#ff2f45,#d0001a);border-color:transparent;box-shadow:0 8px 22px rgba(226,0,26,.3)}
+.subs button.on span{background:#fff;color:var(--red)}
+.bar{background:linear-gradient(180deg,#1c1c20,#141417);border:1px solid #26262b;border-left:6px solid transparent;color:#fff}
+.bar.urg{border-left-color:var(--red)}
+.bar.urg .nd{color:#ff4a5c}
+.bar.done{background:linear-gradient(180deg,#19a84f,#12853e);border-color:transparent}
+.bar.rej{background:linear-gradient(180deg,#ff2f45,#d0001a);border-color:transparent}
+.bar.closed{background:#101012;border-left-color:var(--ok)}
+.bar.incomplete{border-left-color:#f59e0b}
+.bar.incomplete:not(.done):not(.rej):not(.closed){background:#2b2108;color:#ffd88a;border-color:#4a3a10;border-left-color:#f59e0b}
+.bar.done .nd,.bar.rej .nd,.bar.closed .nd{color:#fff}
+.kebab.incomplete{color:#ffd88a;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+.det{background:#0f0f11;border-color:#26262b}
+.empty{padding:34px 14px;background:#0d0d0f;border-color:#2a2a30}
+.tw{border-color:#26262b}
+@media (max-width:560px){
+  .hero{border-radius:0 0 30px 30px;padding-bottom:66px}
+  .hero .w{padding-left:18px;padding-right:18px}
+  .hero-bar{margin-top:18px}
+  .srch{flex-direction:row;flex-wrap:wrap;padding:10px}
+}
+/* Menu ⋯ : éléments en texte blanc simple, sans couleur ni fond */
+.menu .btn,.menu .btn.red,.menu .btn.ok,.menu .btn.sec{background:transparent;color:#fff;border:0;box-shadow:none;font-weight:500}
+.menu .btn:hover,.menu .btn:focus-visible,.menu .btn.red:hover,.menu .btn.ok:hover,.menu .btn.sec:hover{background:rgba(255,255,255,.1);color:#fff}
 </style>
 </head>
 <body>
-<header><div class="w">
-  <div class="hd">
-    <div class="brand"><i></i><div><b>Gestion des dérangements</b><small>Suivi des tickets · Réseau<span id="sync"></span></small></div></div>
-    <button class="btn red hide" id="b-new">+ Création</button>
+<header class="hero">
+  <div class="w">
+    <div class="hero-row">
+      <div class="hero-txt">
+        <span class="kicker">MAROC TELECOM</span>
+        <h1>Gestion des dérangements</h1>
+        <p id="today"></p>
+      </div>
+      <div class="app-logo" aria-label="Logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a10 10 0 0 1 14 0"/><path d="M8 12.5a6 6 0 0 1 8 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor"/><path d="M12 18v3"/></svg></div>
+    </div>
+    <div class="hero-bar">
+      <div class="who-box"><span id="who"></span><span id="sync"></span></div>
+      <div class="tb-act">
+        <button class="btn red hide" id="b-new">+ Création</button>
+        <button id="logout" class="hide" aria-label="Déconnexion" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lo-t">Déconnexion</span></button>
+      </div>
+    </div>
   </div>
-  <div class="ub"><span id="who"></span><button id="logout" class="hide">Déconnexion</button></div>
-</div></header>
+</header>
 
 <main>
-  <div class="srch"><input id="q" inputmode="numeric" autocomplete="off" placeholder="Rechercher un Nd (numéro complet)"><button class="btn red" id="q-go">Chercher</button></div>
+  <div class="srch"><input id="q" inputmode="text" autocomplete="off" placeholder="Rechercher un ND (identifiant complet)"><button class="btn red" id="q-go">Chercher</button></div>
   <div id="q-res"></div>
   <div class="subs" id="subs"></div>
   <div id="list"></div>
 </main>
 
 <!-- Connexion -->
-<div class="ov" id="ov-login"><div class="card">
-  <b id="w-title">Bienvenue</b>
-  <div class="mut" id="w-sub" style="margin-top:4px"></div>
-  <label>ID ou nom</label>
-  <input id="w-id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ID (5 chiffres) ou nom">
-  <div id="w-login-box" class="hide"><label>Login à créer</label><input id="w-login" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex : hamza.k"></div>
-  <input id="w-pass" class="hide" type="password" autocomplete="current-password" placeholder="Mot de passe" style="margin-top:12px">
-  <input id="w-pass2" class="hide" type="password" autocomplete="new-password" placeholder="Confirmer le mot de passe" style="margin-top:8px">
-  <div class="err" id="w-msg"></div>
-  <div class="row" style="margin-top:6px"><button class="btn red" id="w-btn">Continuer</button></div>
-  <div style="text-align:center;margin-top:10px"><button id="w-back" class="hide" style="background:none;border:0;color:var(--mut);text-decoration:underline;font-size:.8rem;cursor:pointer">Changer d'ID / de nom</button></div>
+<div class="ov" id="ov-login"><div class="lg" role="dialog" aria-modal="true" aria-labelledby="w-title">
+  <div class="lg-brand">
+    <span class="lg-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a10 10 0 0 1 14 0"/><path d="M8 12.5a6 6 0 0 1 8 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor"/><path d="M12 18v3"/></svg></span>
+    <div><b>Gestion des dérangements</b><small>Maroc Telecom · Réseau</small></div>
+  </div>
+  <h1 id="w-title">Bienvenue</h1>
+  <p class="lg-sub" id="w-sub"></p>
+
+  <div class="fld"><label for="w-id">ID ou nom</label>
+    <input id="w-id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="ID (5 chiffres) ou nom"></div>
+
+  <div class="fld hide" id="w-login-box"><label for="w-login">Login à créer</label>
+    <input id="w-login" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex : hamza.k"></div>
+
+  <div class="fld hide" id="w-pass-f"><label for="w-pass">Mot de passe</label>
+    <div class="pw"><input id="w-pass" type="password" autocomplete="current-password" placeholder="Mot de passe"><button type="button" class="eye" data-eye="w-pass" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+    <div class="meter hide" id="w-meter" data-l="0"><i></i></div><div class="mhint hide" id="w-hint" aria-live="polite"></div></div>
+
+  <div class="fld hide" id="w-pass2-f"><label for="w-pass2">Confirmer le mot de passe</label>
+    <div class="pw"><input id="w-pass2" type="password" autocomplete="new-password" placeholder="Retapez le mot de passe"><button type="button" class="eye" data-eye="w-pass2" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>
+
+  <div class="err" id="w-msg" role="alert" aria-live="polite"></div>
+  <button class="go" id="w-btn" type="button">Continuer</button>
+  <button id="w-back" class="lnk hide" type="button">Changer d'ID / de nom</button>
+  <p class="lg-foot">Accès réservé au personnel autorisé.</p>
+</div></div>
+
+<!-- Choix du mode (IAM) -->
+<div class="ov" id="ov-mode"><div class="card">
+  <b>Création ticket dérangement</b>
+  <button class="mode-choice" id="mode-auto"><strong>Création automatique</strong><span class="mut">Importer tous les tickets depuis la feuille IMPORT.</span></button>
+  <button class="mode-choice" id="mode-manual"><strong>Création manuelle</strong><span class="mut">Saisir un ticket individuellement.</span></button>
+  <div class="row" style="margin-top:14px"><button class="btn sec" data-close="ov-mode">Annuler</button></div>
+</div></div>
+
+<!-- Aperçu et création de masse (IAM) -->
+<div class="ov" id="ov-import"><div class="card">
+  <b>Création automatique</b>
+  <p class="mut">Toutes les nouvelles lignes RTC / RTC DTL du secteur Ksar El Kebir dans IMPORT seront envoyées. Renseignez les ports dans la colonne AG de Google Sheets, puis ajoutez les commentaires ici.</p>
+  <div id="i-summary" class="import-summary">Chargement...</div>
+  <div id="i-warning"></div>
+  <div id="i-rows"></div>
+  <div class="err" id="i-status" role="status" aria-live="polite"></div>
+  <div class="import-actions"><div class="row" style="flex-wrap:wrap">
+    <button class="btn sec" id="i-cancel">Fermer</button>
+    <button class="btn sec" id="i-reload">Actualiser</button>
+    <button class="btn red" id="i-send" disabled>Créer et envoyer tout</button>
+  </div></div>
 </div></div>
 
 <!-- Création / modification (IAM) -->
@@ -105,6 +344,7 @@ input[readonly]{opacity:.7}
   <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" placeholder="11-10">
   <label>Type</label><select id="f-type"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>
   <label>Commentaire</label><textarea id="f-cm" rows="3"></textarea>
+  <p class="mut hide" id="f-import-hint">Ticket importé : vous pouvez compléter les champs manquants progressivement.</p>
   <div class="err" id="f-err"></div>
   <div class="row" style="margin-top:6px"><button class="btn sec" data-close="ov-form">Annuler</button><button class="btn red" id="f-send">Création et envoi</button></div>
 </div></div>
@@ -121,7 +361,10 @@ input[readonly]{opacity:.7}
 
 <script>
 //  Remplacez par l'URL de votre Web App Apps Script (doit finir par /exec)
-const API_URL = "https://script.google.com/macros/s/AKfycbzPnV6iK2d1NIMtuQSqYZWsJGczVj6MSjRh2TG41oL40BTIFzADRZgK1RyPcMJy_jIsBg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwhq_5NWOJJlQkAiN-NYuwd5lZAUmRwUykQaE_Ydc-pSXwvj9dyCztBqG0QbpdsPeAVXg/exec";
+//  ===== VOTRE LOGO : collez ici le lien de l'image (https://...) ou une image en base64 (data:image/png;base64,...) =====
+//  Laissez vide ("") pour garder l'icône par défaut.
+const LOGO = "logo.png";
 const POLL_MS = 10000;   // synchronisation automatique toutes les 10 s
 
 const INDOOR=`MHIN-TA-KSAR-KEBIR-1-1:1-0-11-10
@@ -155,16 +398,19 @@ function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 // Session de l'appareil : jeton + utilisateur. Les tickets viennent de Google Sheets (localStorage = simple cache).
 const S={tickets:[],techs:[],user:null,token:'',sub:'open',day:null,dayRows:null,dayErr:''};   // day=null : aujourd'hui
-const open=new Set();let pick=null,editId=null,resId=null,resMode='tech',busy=0,lastSnap='',daySeq=0;
+const open=new Set();let menuId=null,pick=null,editId=null,resId=null,resMode='tech',busy=0,lastSnap='',daySeq=0;
 S.token=load('dk_token','');S.user=load('dk_user',null);
 if(S.token&&S.user){S.tickets=load('dk_tickets',[]);S.techs=load('dk_techs',[])}else{S.token='';S.user=null}
 const cache=()=>{save('dk_tickets',S.tickets);save('dk_techs',S.techs)};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const REPEAT_LABEL='RÉPÉTÉ';   // texte affiché pour un ND déjà traité il y a moins de 2 semaines
+const ago=ts=>{const d=Math.floor((Date.now()-ts)/86400000);return d<=0?"aujourd'hui":d===1?'hier':'il y a '+d+' jours'};
 const fmt=ts=>{const d=new Date(ts);return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
 const get=id=>S.tickets.find(t=>t.id===id);
 const prefix=p=>p.replace(/\d+-\d+$/,'');
 const opt=p=>`<option value="${esc(prefix(p))}">${esc(prefix(p))}</option>`;
-$('#f-port').innerHTML='<optgroup label="Indoor">'+INDOOR.map(opt).join('')+'</optgroup><optgroup label="Outdoor">'+OUTDOOR.map(opt).join('')+'</optgroup>';
+const portOptions='<option value="">Non renseigné</option><optgroup label="Indoor">'+INDOOR.map(opt).join('')+'</optgroup><optgroup label="Outdoor">'+OUTDOOR.map(opt).join('')+'</optgroup>';
+$('#f-port').innerHTML=portOptions;
 $('#m-mo').innerHTML=MOTIFS.map(m=>`<option>${esc(m)}</option>`).join('');
 
 /* ===================== Connexion Google Apps Script ===================== */
@@ -179,8 +425,8 @@ async function api(params){
 }
 function setSync(s,m){
   const e=$('#sync');
-  e.textContent=s==='ok'?' · ● synchronisé':s==='busy'?' · … envoi':s==='off'?' · ○ hors ligne':' · ✗ '+(m||'erreur');
-  e.style.color=s==='ok'?'#4ade80':s==='busy'?'#aaa':'#f87171';
+  e.textContent=s==='ok'?'● synchronisé':s==='busy'?'… envoi':s==='off'?'○ hors ligne':'✗ '+(m||'erreur');
+  e.style.color=s==='busy'?'rgba(255,255,255,.75)':'#fff';
 }
 // Lecture : tickets visibles par cet utilisateur
 async function sync(){
@@ -241,11 +487,14 @@ function wSet(step){
   $('#w-id').readOnly=step!=='id';
   $('#w-back').classList.toggle('hide',step==='id');
   $('#w-login-box').classList.toggle('hide',!(create&&tech));
-  $('#w-pass').classList.toggle('hide',step==='id');
-  $('#w-pass2').classList.toggle('hide',!create);
-  $('#w-pass').placeholder=create?'Nouveau mot de passe (6 caractères min.)':'Mot de passe';
+  $('#w-pass-f').classList.toggle('hide',step==='id');
+  $('#w-pass2-f').classList.toggle('hide',!create);
+  $('#w-pass-f label').textContent=create?'Nouveau mot de passe':'Mot de passe';
+  $('#w-pass').placeholder=create?'6 caractères minimum':'Mot de passe';
   $('#w-pass').autocomplete=create?'new-password':'current-password';
   ['#w-pass','#w-pass2','#w-login'].forEach(s=>{$(s).value=''});
+  ['w-pass','w-pass2'].forEach(i=>{const b=document.querySelector('[data-eye="'+i+'"]');$('#'+i).type='password';b.classList.remove('on');b.setAttribute('aria-label','Afficher le mot de passe')});
+  meter();
   $('#w-title').textContent=create?'Créez votre accès':step==='login'?'Connexion':'Bienvenue';
   $('#w-sub').textContent=create
     ?(tech?'ID reconnu : '+wInfo.name+'. Choisissez votre login et votre mot de passe.':'Première connexion : choisissez un mot de passe personnel.')
@@ -254,6 +503,23 @@ function wSet(step){
   $('#w-btn').textContent=wLabels[step];
   setTimeout(()=>(step==='id'?$('#w-id'):(create&&tech?$('#w-login'):$('#w-pass'))).focus(),100);
 }
+// Indicateur de force du mot de passe (création d'accès)
+function meter(){
+  const p=$('#w-pass').value,on=wStep==='create'&&p.length>0,m=$('#w-meter'),h=$('#w-hint');
+  m.classList.toggle('hide',!on);h.classList.toggle('hide',!on);
+  if(!on)return;
+  const c=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
+  const pts=(p.length>=8)+(p.length>=12)+(c>=2)+(c>=3);
+  const l=p.length<6||pts<=1?1:pts<=3?2:3;
+  m.dataset.l=h.dataset.l=l;
+  h.textContent=p.length<6?'Trop court : 6 caractères minimum.':l===1?'Faible. Allongez-le.':l===2?'Correct. Plus long, c\'est mieux.':'Fort. La longueur compte plus que l\'astuce.';
+}
+$('#w-pass').addEventListener('input',meter);
+document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
+  const i=$('#'+b.dataset.eye),show=i.type==='password';
+  i.type=show?'text':'password';b.classList.toggle('on',show);
+  b.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');i.focus();
+});
 function clearSession(){
   ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;
@@ -284,7 +550,7 @@ $('#w-back').onclick=()=>{wInfo=null;wSet('id');$('#w-id').focus()};
 $('#w-btn').onclick=async()=>{
   const id=$('#w-id').value.trim(),btn=$('#w-btn');
   if(!id){wMsg('Entrez votre ID ou votre nom.');return}
-  btn.disabled=true;btn.textContent='Veuillez patienter...';
+  btn.disabled=true;btn.classList.add('loading');btn.textContent='Veuillez patienter...';
   try{
     if(wStep==='id'){
       const r=await api({action:'checkUser',identifier:id});
@@ -306,7 +572,7 @@ $('#w-btn').onclick=async()=>{
   }catch(e){
     console.error(e);wMsg(e.message&&e.message.includes('configurée')?e.message:'Impossible de contacter le serveur.');
   }finally{
-    btn.disabled=false;btn.textContent=wLabels[wStep];
+    btn.disabled=false;btn.classList.remove('loading');btn.textContent=wLabels[wStep];
   }
 };
 ['#w-id','#w-login','#w-pass','#w-pass2'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#w-btn').click()}));
@@ -319,17 +585,25 @@ function statusText(t){
   if(t.status==='valide')return '✔ Validé le '+fmt(t.validatedAt);
   return {new:'En attente orienteur',assigned:'Chez '+esc(t.assignedTo),done:'Traité — à valider',rejected:'Non validé'+(t.assignedTo?' — chez '+esc(t.assignedTo):'')}[t.status]||'';
 }
+const missingFields=t=>[['nd','ND'],['contact','Contact'],['port','Port']].filter(([k])=>!String(t[k]??'').trim()).map(([,label])=>label);
+const showField=v=>String(v??'').trim()?esc(v):'<span class="missing-field">Non renseigné</span>';
 function ticket(t,sub,actions,force){
+  const missing=missingFields(t);
+  const warning=missing.length?'<span class="missing-tag">⚠ Informations manquantes : '+esc(missing.join(', '))+'</span>':'';
+  const repTag=t.repeatFrom?'<span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'';
   const cls=t.status==='valide'?'closed':t.status==='done'?'done':t.status==='rejected'?'rej':'';
-  const det=`<b>Nd :</b> ${esc(t.nd)}<br><b>Contact :</b> ${esc(t.contact)}<br><b>Port :</b> ${esc(t.port)}<br><b>Type :</b> ${t.type==='urgent'?'<span class="badge">URGENT</span>':'Moyen'}<br><b>Commentaire IAM :</b> ${esc(t.comment)||'—'}<br><b>Envoyé le :</b> ${fmt(t.createdAt)}`
+  const det=`<b>Nd :</b> ${showField(t.nd)}<br><b>Contact :</b> ${showField(t.contact)}<br><b>Port :</b> ${showField(t.port)}<br><b>Type :</b> ${t.type==='urgent'?'<span class="badge">URGENT</span>':'Moyen'}<br><b>Commentaire IAM :</b> ${esc(t.comment)||'—'}<br><b>Envoyé le :</b> ${fmt(t.createdAt)}`
+   +(t.repeatFrom?`<br><b>${REPEAT_LABEL} :</b> <span class="rep-txt">dernier traitement le ${fmt(t.repeatFrom)} (${ago(t.repeatFrom)})</span>`:'')
    +(t.editedAt?`<br><b>Modifié le :</b> ${fmt(t.editedAt)}`:'')
    +(t.assignedTo?`<br><b>Technicien :</b> ${esc(t.assignedTo)}`:'')
    +(t.result?`<br><b>Transport :</b> ${esc(t.result.transport)}<br><b>PC :</b> ${esc(t.result.pc)}<br><b>Motif :</b> ${esc(t.result.motif)}<br><b>Commentaire technicien :</b> ${esc(t.result.comment)||'—'}<br><b>Traité le :</b> ${fmt(t.result.at)}`:'')
    +(t.status==='rejected'?'<br><b>Statut :</b> Ticket non validé':'')
    +(t.status==='valide'?`<br><b>Validé le :</b> ${fmt(t.validatedAt)}`:'');
-  return `<div class="tk ${open.has(t.id)||force?'open':''}" data-id="${t.id}"><div class="main">
-    <div class="bar ${cls} ${t.type==='urgent'?'urg':''}" data-act="toggle"><span class="nd">${esc(t.nd)}</span><span class="sub">${sub}</span></div>
-    <div class="door"><div><div class="det">${det}</div></div></div></div>${actions?`<div class="acts">${actions}</div>`:''}</div>`;
+  const kcls=cls||(missing.length?'incomplete':'');
+  const kebab=actions?`<div class="kebab-wrap"><button type="button" class="kebab ${kcls}" data-act="menu" aria-label="Actions" aria-haspopup="true" aria-expanded="${menuId===t.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="menu" role="menu">${actions}</div></div>`:'';
+  return `<div class="tk ${open.has(t.id)||force?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${t.id}"><div class="main">${kebab}
+    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}</div>
+    <div class="door"><div><div class="det">${det}</div></div></div></div></div>`;
 }
 
 function build(t){
@@ -337,7 +611,7 @@ function build(t){
   if(t.status==='valide')return ticket(t,'✔ Validé le '+fmt(t.validatedAt)+(t.assignedTo?'<br>'+esc(t.assignedTo):''),'');
   if(p==='iam'){
     const s={new:'En attente orienteur',assigned:'Chez '+esc(t.assignedTo),done:'Traité — à valider',rejected:'Non validé — chez '+esc(t.assignedTo)}[t.status];
-    return ticket(t,s,(t.status==='done'?A('valid','Validé','ok')+A('invalid','Non validé','red'):A('iclose','Clôturer','ok'))+A('edit','Modifier','sec')+A('del','Supprimer','red'));
+    return ticket(t,s,(t.status==='done'?A('valid','Validé','ok')+A('invalid','Non validé','red'):A('iclose','Clôturer','ok'))+A('edit',missingFields(t).length?'Compléter':'Modifier','sec')+A('del','Supprimer','red'));
   }
   if(p==='enr'){
     let s='Reçu le '+fmt(t.createdAt),a='';
@@ -368,6 +642,19 @@ function render(){
   if(!L.length)$('#list').innerHTML=`<div class="empty">${S.sub==='open'?'Aucun dérangement non traité.':'Aucun ticket traité aujourd\'hui.'}</div>`;
   else $('#list').innerHTML=L.map(build).join('');
 }
+
+/* ===== Menu ⋯ des tickets ===== */
+function closeMenu(){menuId=null;document.querySelectorAll('.tk.menu-open').forEach(x=>x.classList.remove('menu-open'))}
+function placeMenu(){   // ouvre vers le haut s'il n'y a pas de place en bas
+  const m=document.querySelector('.tk.menu-open .menu');if(!m)return;
+  m.classList.remove('up');const r=m.getBoundingClientRect();
+  if(r.bottom>innerHeight-8&&m.parentElement.getBoundingClientRect().top>m.offsetHeight+8)m.classList.add('up');
+}
+document.addEventListener('click',e=>{
+  if(!menuId||e.target.closest('.kebab-wrap'))return;
+  closeMenu();if(pick){pick=null;render()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuId){closeMenu();if(pick){pick=null;render()}}});
 
 /* ===== Orienteur : tableau des tickets clôturés, par jour ===== */
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -438,11 +725,18 @@ async function copyTable(btn){
 
 function openForm(t){
   editId=t?t.id:null;
+  $('#f-import-hint').classList.toggle('hide',!(t&&t.imported));
+  $('#f-nd').inputMode=KEYBOARD_MODE;
+  $('#f-port').innerHTML=portOptions;
   $('#f-title').textContent=t?'Modifier le ticket':'Création ticket dérangement';
   $('#f-send').textContent=t?'Enregistrer':'Création et envoi';
-  const m=t?t.port.match(/^(.*?)(\d+-\d+)$/):null;
+  const m=t&&t.port?String(t.port).match(/^(.*?)(\d+-\d+)$/):null;
   $('#f-nd').value=t?t.nd:'';$('#f-ct').value=t?t.contact:'';
-  $('#f-port').value=m?m[1]:$('#f-port').options[0].value;
+  // Un port importé peut ne pas faire partie des listes Indoor / Outdoor.
+  if(m&&![...$('#f-port').options].some(o=>o.value===m[1])){
+    const extra=document.createElement('option');extra.value=m[1];extra.textContent=m[1];$('#f-port').append(extra);
+  }
+  $('#f-port').value=m?m[1]:t?'':prefix(INDOOR[0]);
   $('#f-suf').value=m?m[2]:'';
   $('#f-type').value=t?t.type:'moyen';$('#f-cm').value=t?t.comment:'';
   $('#f-err').textContent='';$('#ov-form').classList.add('on');
@@ -456,13 +750,78 @@ function openRes(t,edit,mode){
   $('#m-mo').value=t.result&&t.result.motif?t.result.motif:MOTIFS[0];
   $('#ov-res').classList.add('on');
 }
-$('#b-new').onclick=()=>openForm(null);
+$('#b-new').onclick=()=>$('#ov-mode').classList.add('on');
+$('#mode-manual').onclick=()=>{$('#ov-mode').classList.remove('on');openForm(null)};
+$('#mode-auto').onclick=()=>{$('#ov-mode').classList.remove('on');$('#ov-import').classList.add('on');loadImport()};
+// Aperçu de toutes les lignes, sans sélection : un seul envoi de masse.
+let importPreview=null, importBusy=false;
+const importLabels={nd:'ND',contact:'Contact client',port:'Port / Constitution'};
+function setImportBusy(v){
+  importBusy=v;
+  $('#i-cancel').disabled=v;$('#i-reload').disabled=v;
+  $('#i-send').disabled=v||!importPreview||(!importPreview.rows.length&&!importPreview.updates);
+}
+async function loadImport(){
+  if(importBusy||!S.user||S.user.role!=='iam')return;
+  importPreview=null;
+  $('#i-summary').textContent='Lecture de la feuille IMPORT...';
+  $('#i-warning').innerHTML='';$('#i-rows').innerHTML='';$('#i-status').textContent='';
+  setImportBusy(true);
+  const token=S.token;
+  try{
+    const r=await api({action:'previewImport'});
+    if(token!==S.token)return;
+    if(!r.success)throw new Error(r.message||'Import impossible.');
+    importPreview=r;
+    const incomplete=r.rows.filter(t=>missingFields(t).length).length;
+    $('#i-summary').textContent=r.rows.length+' nouveau(x) ticket(s) • '+incomplete+' incomplet(s) • '+r.rows.filter(t=>t.repeatFrom).length+' répété(s) • '+r.updates+' à compléter automatiquement • '+r.skipped+' doublon(s) ou ticket(s) déjà enregistré(s).';
+    if(r.missingColumns.length)$('#i-warning').innerHTML='<div class="import-warning">Colonnes absentes de la feuille : '+esc(r.missingColumns.map(k=>importLabels[k]).join(', '))+'. Les informations correspondantes resteront vides.</div>';
+    $('#i-rows').innerHTML=r.rows.map((t,i)=>{
+      const m=missingFields(t);
+      return '<article class="import-row '+(m.length?'incomplete':'')+'" data-import-index="'+i+'">'+
+        '<b>'+esc(t.nd||'ND manquant')+'</b> <span class="mut">· Ligne '+esc(t.row)+'</span>'+(t.repeatFrom?' <span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'')+
+        '<div class="import-data">Contact : '+showField(t.contact)+'<br>Port : '+showField(t.port)+(t.repeatFrom?'<br>Dernier traitement : '+fmt(t.repeatFrom)+' ('+ago(t.repeatFrom)+')':'')+'</div>'+
+        (m.length?'<span class="missing-tag">⚠ '+esc(m.join(', '))+' manquant(s)</span>':'')+
+        '<label>Type</label><select class="i-type" aria-label="Type du ticket '+(i+1)+'"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>'+
+        '<label>Commentaire IAM</label><textarea class="i-comment" rows="2" autocomplete="off" name="ic'+i+'" data-lpignore="true" aria-label="Commentaire du ticket '+(i+1)+'" placeholder="Facultatif, à saisir manuellement"></textarea></article>';
+    }).join('');
+    $('#i-send').textContent=r.rows.length?'Créer et envoyer tout':'Compléter les tickets';
+  }catch(e){
+    if(token===S.token){$('#i-summary').textContent='Impossible de charger le tableau.';$('#i-status').textContent=e.message||'Erreur de connexion.'}
+  }finally{setImportBusy(false)}
+}
+$('#i-reload').onclick=loadImport;
+$('#i-cancel').onclick=()=>{if(!importBusy)$('#ov-import').classList.remove('on')};
+$('#i-send').onclick=async()=>{
+  if(importBusy||!importPreview||!S.user||S.user.role!=='iam')return;
+  const prev=importPreview, token=S.token;
+  const entries=[...document.querySelectorAll('[data-import-index]')].map(el=>{
+    const row=prev.rows[Number(el.dataset.importIndex)];
+    return {key:row.key,type:el.querySelector('.i-type').value,comment:el.querySelector('.i-comment').value.trim()};
+  });
+  setImportBusy(true);busy++;setSync('busy');$('#i-status').textContent='Envoi en cours...';
+  try{
+    const r=await api({action:'importAll',signature:prev.signature,entries:JSON.stringify(entries)});
+    if(token!==S.token)return;
+    if(!r.success)throw new Error(r.message||'Import impossible.');
+    importPreview=null;$('#i-rows').innerHTML='';$('#i-warning').innerHTML='';$('#i-status').textContent='';
+    $('#i-summary').textContent='Import terminé : '+r.created+' ticket(s) créé(s), dont '+r.incomplete+' incomplet(s). '+r.updated+' ticket(s) complété(s). '+r.skipped+' doublon(s) / déjà enregistré(s).';
+    $('#i-send').textContent='Import terminé';S.sub='open';lastSnap='';setSync('ok');
+  }catch(e){
+    if(token===S.token){$('#i-status').textContent=(e.message||'Erreur de connexion.')+' Rechargez l’aperçu avant de réessayer.';setSync('err',e.message)}
+    importPreview=null;
+  }finally{busy--;setImportBusy(false);if(token===S.token)sync()}
+};
+
 $('#f-send').onclick=()=>{
   const nd=$('#f-nd').value.trim(),ct=$('#f-ct').value.trim(),suf=$('#f-suf').value.trim(),e=$('#f-err');
-  if(!/^\d{6,12}$/.test(nd))return e.textContent='Nd invalide.';
-  if(!/^\d{6,12}$/.test(ct))return e.textContent='Contact invalide.';
-  if(!/^\d+-\d+$/.test(suf))return e.textContent='Entrez les 2 derniers chiffres du port, ex : 11-10';
-  const d={nd,contact:ct,port:$('#f-port').value+suf,type:$('#f-type').value,comment:$('#f-cm').value.trim()};
+  const existing=editId?get(editId):null;
+  if(editId&&!existing)return e.textContent='Ticket introuvable. Actualisez la liste.';
+  const allowMissing=!!(existing&&existing.imported), pre=$('#f-port').value;
+  if(!/^\d{6,12}$/.test(nd)&&!(allowMissing&&(!nd||(/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(nd)&&/[a-z]/i.test(nd)))))return e.textContent='Nd invalide.';
+  if(!/^\d{6,12}$/.test(ct)&&!(allowMissing&&!ct))return e.textContent='Contact invalide.';
+  if((pre||suf||!allowMissing)&&(!pre||!/^\d+-\d+$/.test(suf)))return e.textContent='Sélectionnez un port et entrez ses 2 derniers chiffres (ex : 11-10), ou laissez les deux champs vides pour un ticket importé.';
+  const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim()};
   $('#ov-form').classList.remove('on');S.sub='open';
   if(editId){
     patchTicket(get(editId),{...d,editedAt:Date.now()});
@@ -492,12 +851,14 @@ $('#list').addEventListener('click',e=>{
   if(a0==='dcopy')return copyTable(el);
   const row=el.closest('.tk'),t=get(row.dataset.id),a=el.dataset.act;
   if(!t)return;
+  if(a==='menu'){menuId=menuId===t.id?null:t.id;pick=null;render();placeMenu();return}
+  if(a!=='toggle'&&a!=='pick'&&a!=='pickx')closeMenu();
   if(a==='toggle'){open.has(t.id)?open.delete(t.id):open.add(t.id);row.classList.toggle('open');return}
   if(a==='edit')return openForm(t);
   if(a==='tdone')return openRes(t,false);
   if(a==='tedit')return openRes(t,true);
-  if(a==='pick'){pick=t.id;return render()}
-  if(a==='pickx'){pick=null;return render()}
+  if(a==='pick'){pick=t.id;render();return placeMenu()}
+  if(a==='pickx'){pick=null;render();return placeMenu()}
   if(a==='assign'){pick=null;return patchTicket(t,{assignedTo:el.dataset.n,status:'assigned',transport:'',pc:'',motif:'',resultComment:'',resultAt:''})}
   if(a==='iclose')return openRes(t,false,'iam');
   if(a==='del'){if(confirm('Supprimer définitivement ce ticket ?\nIl sera effacé de toutes les interfaces et du tableau.')){S.tickets=S.tickets.filter(x=>x.id!==t.id);open.delete(t.id);cache();render();send({action:'deleteTicket',id:t.id})}return}
@@ -510,8 +871,8 @@ $('#list').addEventListener('click',e=>{
 let qSeq=0;
 function clearSearch(){qSeq++;$('#q').value='';$('#q-res').innerHTML=''}
 async function doSearch(){
-  const v=$('#q').value.replace(/\D/g,''),box=$('#q-res');
-  if(v.length<6){box.innerHTML='<div class="empty" style="margin-bottom:14px">Entrez le Nd complet.</div>';return}
+  const v=$('#q').value.trim(),box=$('#q-res');
+  if(!(/^\d{6,12}$/.test(v)||(/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(v)&&/[a-z]/i.test(v)))){box.innerHTML='<div class="empty" style="margin-bottom:14px">Entrez le Nd complet.</div>';return}
   box.innerHTML='<div class="mut" style="margin-bottom:14px">Recherche...</div>';
   const my=++qSeq;
   try{
@@ -527,9 +888,9 @@ async function doSearch(){
 $('#q-go').onclick=doSearch;
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
 $('#q').addEventListener('input',()=>{
-  const v=$('#q').value.replace(/\D/g,'');
+  const v=$('#q').value.trim();
   if(!$('#q').value){clearSearch();return}
-  if(v.length===10)doSearch();   // Nd complet saisi : résultat immédiat
+  if(/^\d{10}$/.test(v))doSearch();   // Nd complet saisi : résultat immédiat
 });
 $('#q-res').addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
@@ -537,12 +898,48 @@ $('#q-res').addEventListener('click',e=>{
   if(el.dataset.act==='toggle')el.closest('.tk').classList.toggle('open');
 });
 
+// Logo personnalisé (écran de connexion + barre du haut)
+if(LOGO){document.querySelectorAll('.lg-logo,.app-logo').forEach(box=>{
+  const im=new Image();im.alt='Logo';
+  im.onload=()=>{box.classList.add('has-img');box.innerHTML='';box.appendChild(im);if(box.parentElement.classList.contains('lg-brand'))box.parentElement.classList.add('has-logo')};
+  im.onerror=()=>console.warn('LOGO introuvable');im.src=LOGO});}
+/* ===== Saisie : pas de suggestions du navigateur, le presse-papiers du clavier reste visible ===== */
+// 'text' = clavier normal : la suggestion du presse-papiers (Gboard...) s'affiche dans la barre du clavier.
+// Mettre 'numeric' pour retrouver le clavier numérique (la barre de suggestions disparaît alors).
+const KEYBOARD_MODE='text';
+const PLAIN_FIELDS=['#f-nd','#f-ct','#f-suf','#q','#m-tr','#m-pc'];
+const ALL_FIELDS=[...PLAIN_FIELDS,'#f-cm','#m-cm'];
+ALL_FIELDS.forEach((sel,i)=>{
+  const el=$(sel);if(!el)return;
+  el.setAttribute('autocomplete','off');                 // pas d'historique de saisie / remplissage automatique
+  el.setAttribute('name','fld'+Math.random().toString(36).slice(2,8));   // nom unique : rien à mémoriser
+  el.setAttribute('data-lpignore','true');el.setAttribute('data-1p-ignore','true');
+  if(PLAIN_FIELDS.includes(sel)){el.setAttribute('autocorrect','off');el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false')}
+});
+$('#f-nd').inputMode=KEYBOARD_MODE;$('#f-ct').inputMode=KEYBOARD_MODE;
+// Nettoyage automatique d'un numéro collé : "05 39 91 91 61", "+212 6 23-24-25-76", espaces autour...
+function cleanPasted(el){
+  const v=el.value,t=v.trim();
+  if(/^[\d\s().+\-\u00a0]+$/.test(t)&&/\D/.test(t)){
+    let d=t.replace(/\D/g,'');
+    if(d.startsWith('00212'))d='0'+d.slice(5);else if(d.startsWith('212'))d='0'+d.slice(3);
+    if(el.value!==d)el.value=d;
+  }else if(t!==v)el.value=t;
+}
+['#f-nd','#f-ct','#q'].forEach(sel=>$(sel).addEventListener('input',e=>cleanPasted(e.target)));
+
+// Date du jour dans l'en-tête (ex : Lundi 21 Décembre 2026)
+function setToday(){
+  const d=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#today').textContent=d.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
+}
+setToday();
 // Démarrage : écran de connexion, ou affichage immédiat depuis le cache puis synchronisation
 if(S.token&&S.user){render();sync()}else{showLogin()}
 setInterval(sync,POLL_MS);
 // Changement de jour (page restée ouverte) : "Traités" repart de zéro
 let curDay=new Date().toDateString();
-setInterval(()=>{if(new Date().toDateString()!==curDay){curDay=new Date().toDateString();render();sync()}},30000);
+setInterval(()=>{if(new Date().toDateString()!==curDay){curDay=new Date().toDateString();setToday();render();sync()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 window.addEventListener('online',sync);
 </script>
