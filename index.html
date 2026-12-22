@@ -5,6 +5,8 @@
 <title>Gestion des dérangements</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--red:#e2001a;--bg:#050505;--card:#111113;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#2a2a2e;--bd:#242428;--ok:#15a34a}
 *{box-sizing:border-box}
@@ -50,6 +52,14 @@ input[readonly]{opacity:.7}
 .door>div{overflow:hidden}
 .det{background:var(--card);border:1px solid var(--bd);border-radius:0 0 12px 12px;margin-top:-6px;padding:16px 12px 10px;font-size:.88rem;line-height:1.75;word-break:break-word}
 .det b{color:var(--mut);font-weight:600}
+.ticket-copy-line{display:flex;justify-content:flex-end;margin-top:8px;padding-top:4px}
+.tk:not(.open) .ticket-copy-line{visibility:hidden}
+.ticket-copy{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 8px;min-height:34px;border:0;background:none;color:inherit;font:inherit;font-size:.79rem;cursor:pointer;white-space:nowrap;box-shadow:none;border-radius:6px;opacity:.78}
+.ticket-copy:hover,.ticket-copy:focus-visible{opacity:1;text-decoration:underline}
+.ticket-copy:focus-visible{outline:1px solid currentColor;outline-offset:2px}
+.ticket-copy svg{flex:none;width:15px;height:15px}
+.ticket-copy:disabled{cursor:default;opacity:.65}
+.copy-col{white-space:nowrap;text-align:center!important}
 .acts{display:flex;flex-direction:column;gap:6px;min-width:100px}
 .pick{display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px}
 .empty{color:var(--mut);text-align:center;padding:26px 14px;font-size:.9rem;border:1px dashed var(--bd);border-radius:12px}
@@ -173,6 +183,8 @@ input,select,textarea{font-size:16px}              /* évite le zoom automatique
 @media (min-width:900px){.w,main{max-width:980px}}
 .rep-tag{display:inline-block;background:#1d4ed8;color:#fff;border-radius:6px;padding:3px 8px;font-size:.73rem;font-weight:700;letter-spacing:0;margin:7px 0 0 6px;vertical-align:middle}
 .bar.done .rep-tag,.bar.rej .rep-tag,.bar.closed .rep-tag{background:#fff;color:#1d4ed8}
+.sna-tag{display:inline-block;background:#c31929;color:#fff;border-radius:6px;padding:3px 8px;font-size:.73rem;font-weight:700;letter-spacing:0;margin:7px 0 0 6px;vertical-align:middle}
+.bar.rej .sna-tag{background:#fff;color:#c31929}
 .rep-txt{color:#2563eb;font-weight:600}
 .rep-txt{color:#7aa2ff}
 /* Menu ⋯ (actions du ticket) */
@@ -215,8 +227,8 @@ html,body{background:var(--bg)}
 .tb-act{display:flex;align-items:center;gap:8px;flex:none}
 #b-new{background:#fff;color:#c4001a;border-radius:14px;padding:11px 16px;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.22);white-space:nowrap}
 #b-new:hover{background:#fff2f3}
-#logout{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:1px solid rgba(255,255,255,.4);border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:.88rem;cursor:pointer}
-#logout:hover{background:rgba(255,255,255,.26)}
+#logout,#change-password{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;min-width:44px;padding:0 12px;border:1px solid rgba(255,255,255,.4);border-radius:14px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:.88rem;cursor:pointer}
+#logout:hover,#change-password:hover{background:rgba(255,255,255,.26)}
 #logout svg{width:20px;height:20px}
 .lo-t{display:none}
 @media (min-width:640px){.lo-t{display:inline}}
@@ -252,6 +264,33 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 /* Menu ⋯ : éléments en texte blanc simple, sans couleur ni fond */
 .menu .btn,.menu .btn.red,.menu .btn.ok,.menu .btn.sec{background:transparent;color:#fff;border:0;box-shadow:none;font-weight:500}
 .menu .btn:hover,.menu .btn:focus-visible,.menu .btn.red:hover,.menu .btn.ok:hover,.menu .btn.sec:hover{background:rgba(255,255,255,.1);color:#fff}
+/* Création manuelle par image : même thème que le reste de l'application. */
+#ov-ocr .card{max-width:740px}
+.ocr-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.ocr-file{border:1px solid var(--bd);border-radius:10px;padding:8px;min-width:0}
+.ocr-file img{display:block;width:100%;height:125px;object-fit:contain;background:var(--bg);border-radius:6px}
+.ocr-file span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:5px}
+.ocr-progress{width:100%;height:7px;accent-color:var(--red);margin:8px 0}
+.ocr-result{margin-top:14px}
+.ocr-result summary{cursor:pointer;font-size:.85rem;color:var(--mut);margin:12px 0}
+.ocr-ticket{padding:12px;border:1px solid var(--bd);border-radius:12px;margin:10px 0;background:var(--bg)}
+.ocr-ticket[data-selected="true"]{border-color:var(--red)}
+.ocr-ticket[data-sent="true"]{border-color:var(--ok);opacity:.8}
+.ocr-ticket-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ocr-ticket-head label{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;color:var(--tx);margin:0;font-size:.9rem;cursor:pointer}
+.ocr-ticket-head input{width:20px;height:20px;accent-color:var(--red)}
+.ocr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px}
+.ocr-grid .wide{grid-column:1/-1}
+.ocr-grid label{margin-top:8px}
+.ocr-grid select.ocr-pick{padding:8px;margin-top:5px;font-size:.79rem;color:var(--mut)}
+.ocr-grid textarea{resize:vertical}
+.ocr-row-error{color:#ff777f;font-size:.8rem;margin-top:8px;white-space:pre-line}
+.ocr-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.ocr-tools .btn{flex:none}
+.ocr-status{white-space:pre-line;overflow-wrap:anywhere;margin:10px 0}
+.ocr-footer{position:sticky;bottom:-14px;background:var(--card);border-top:1px solid var(--bd);padding:10px 0 4px;margin-top:12px}
+@media(max-width:560px){.ocr-grid{grid-template-columns:1fr}.ocr-file img{height:95px}.ocr-footer{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}}
+
 </style>
 </head>
 <body>
@@ -269,6 +308,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
       <div class="who-box"><span id="who"></span><span id="sync"></span></div>
       <div class="tb-act">
         <button class="btn red hide" id="b-new">+ Création</button>
+        <button id="change-password" class="hide" type="button" title="Changer le mot de passe"><span class="lo-t">Mot de passe</span></button>
         <button id="logout" class="hide" aria-label="Déconnexion" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lo-t">Déconnexion</span></button>
       </div>
     </div>
@@ -276,7 +316,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 </header>
 
 <main>
-  <div class="srch"><input id="q" inputmode="text" autocomplete="off" placeholder="Rechercher un ND (identifiant complet)"><button class="btn red" id="q-go">Chercher</button></div>
+  <div class="srch"><input id="q" maxlength="64" inputmode="text" autocomplete="off" placeholder="Rechercher un ND"><button class="btn red" id="q-go">Chercher</button></div>
   <div id="q-res"></div>
   <div class="subs" id="subs"></div>
   <div id="list"></div>
@@ -288,25 +328,28 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
     <span class="lg-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9a10 10 0 0 1 14 0"/><path d="M8 12.5a6 6 0 0 1 8 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor"/><path d="M12 18v3"/></svg></span>
     <div><b>Gestion des dérangements</b><small>Maroc Telecom · Réseau</small></div>
   </div>
-  <h1 id="w-title">Bienvenue</h1>
-  <p class="lg-sub" id="w-sub"></p>
+  <h1 id="w-title">Connexion</h1>
+  <p class="lg-sub" id="w-sub">Entrez votre identifiant et votre mot de passe.</p>
 
   <div class="fld"><label for="w-id">ID ou nom</label>
-    <input id="w-id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="ID (5 chiffres) ou nom"></div>
+    <input id="w-id" type="text" maxlength="64" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="ID ou nom"></div>
 
-  <div class="fld hide" id="w-login-box"><label for="w-login">Login à créer</label>
-    <input id="w-login" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex : hamza.k"></div>
+  <div class="fld hide" id="w-code-box"><label for="w-code">Code d'activation</label>
+    <input id="w-code" type="text" maxlength="14" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></div>
 
-  <div class="fld hide" id="w-pass-f"><label for="w-pass">Mot de passe</label>
-    <div class="pw"><input id="w-pass" type="password" autocomplete="current-password" placeholder="Mot de passe"><button type="button" class="eye" data-eye="w-pass" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
+  <div class="fld hide" id="w-login-box"><label for="w-login">Login Bestrave (première activation uniquement)</label>
+    <input id="w-login" type="text" maxlength="20" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex : k.mansori"></div>
+
+  <div class="fld" id="w-pass-f"><label for="w-pass">Mot de passe</label>
+    <div class="pw"><input id="w-pass" type="password" maxlength="128" autocomplete="current-password" placeholder="Mot de passe"><button type="button" class="eye" data-eye="w-pass" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
     <div class="meter hide" id="w-meter" data-l="0"><i></i></div><div class="mhint hide" id="w-hint" aria-live="polite"></div></div>
 
   <div class="fld hide" id="w-pass2-f"><label for="w-pass2">Confirmer le mot de passe</label>
-    <div class="pw"><input id="w-pass2" type="password" autocomplete="new-password" placeholder="Retapez le mot de passe"><button type="button" class="eye" data-eye="w-pass2" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>
+    <div class="pw"><input id="w-pass2" type="password" maxlength="128" autocomplete="new-password" placeholder="Retapez le mot de passe"><button type="button" class="eye" data-eye="w-pass2" aria-label="Afficher le mot de passe"><svg class="on-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19c-6.4 0-10-7-10-7a18.7 18.7 0 0 1 5.1-5.9M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a18.8 18.8 0 0 1-2.2 3.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>
 
   <div class="err" id="w-msg" role="alert" aria-live="polite"></div>
-  <button class="go" id="w-btn" type="button">Continuer</button>
-  <button id="w-back" class="lnk hide" type="button">Changer d'ID / de nom</button>
+  <button class="go" id="w-btn" type="button">Se connecter</button>
+  <button id="w-mode" class="lnk" type="button">Première connexion / mot de passe oublié</button>
   <p class="lg-foot">Accès réservé au personnel autorisé.</p>
 </div></div>
 
@@ -314,8 +357,51 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 <div class="ov" id="ov-mode"><div class="card">
   <b>Création ticket dérangement</b>
   <button class="mode-choice" id="mode-auto"><strong>Création automatique</strong><span class="mut">Importer tous les tickets depuis la feuille IMPORT.</span></button>
-  <button class="mode-choice" id="mode-manual"><strong>Création manuelle</strong><span class="mut">Saisir un ticket individuellement.</span></button>
+  <button class="mode-choice" id="mode-manual"><strong>Création manuelle</strong><span class="mut">Création normale ou à partir d’images.</span></button>
   <div class="row" style="margin-top:14px"><button class="btn sec" data-close="ov-mode">Annuler</button></div>
+</div></div>
+
+<!-- Sous-menu Création manuelle (IAM) -->
+<div class="ov" id="ov-manual"><div class="card" role="dialog" aria-modal="true" aria-labelledby="manual-title">
+  <b id="manual-title">Création manuelle</b>
+  <button type="button" class="mode-choice" id="mode-normal"><strong>Création normale</strong><span class="mut">Saisir les informations du ticket.</span></button>
+  <button type="button" class="mode-choice" id="mode-image"><strong>Création par image</strong><span class="mut">Analyser 1 ou 2 images et sélectionner les tickets à créer.</span></button>
+  <div class="row" style="margin-top:14px"><button class="btn sec" id="manual-back">Retour</button></div>
+</div></div>
+
+<!-- OCR local : aucun envoi des images vers Apps Script -->
+<div class="ov" id="ov-ocr"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ocr-title">
+  <b id="ocr-title">Création par image</b>
+  <p class="mut">Choisissez une ou deux captures depuis la galerie. Les images sont analysées sur votre appareil ; seuls les tickets que vous validez seront envoyés.</p>
+  <label for="ocr-files">Images (1 ou 2)</label>
+  <input id="ocr-files" type="file" accept="image/*" multiple>
+  <div id="ocr-file2-box" class="hide"><label for="ocr-file2">Ajouter une deuxième image (facultatif)</label><input id="ocr-file2" type="file" accept="image/*"></div>
+  <div id="ocr-previews" class="ocr-files"></div>
+  <button type="button" class="btn red" id="ocr-analyze" style="width:100%" disabled>Analyser les images</button>
+  <progress id="ocr-progress" class="ocr-progress hide" max="100" value="0"></progress>
+  <div id="ocr-status" class="mut ocr-status" role="status" aria-live="polite"></div>
+  <section id="ocr-result" class="ocr-result hide">
+    <b>Tickets détectés</b>
+    <p class="mut">Vérifiez les données, corrigez-les si nécessaire, puis cochez les tickets à envoyer. Les informations non associées restent disponibles dans les listes déroulantes.</p>
+    <div id="ocr-count" class="mut" aria-live="polite"></div>
+    <div class="ocr-tools">
+      <button type="button" class="btn sec sm" id="ocr-select-all">Tout sélectionner</button>
+      <button type="button" class="btn sec sm" id="ocr-select-none">Tout désélectionner</button>
+      <button type="button" class="btn sec sm" id="ocr-add">+ Ajouter un ticket</button>
+    </div>
+    <div id="ocr-rows"></div>
+    <details id="ocr-raw-detail">
+      <summary>Afficher / corriger le texte reconnu</summary>
+      <div id="ocr-texts"></div>
+      <button type="button" class="btn sec sm" id="ocr-reparse" style="margin-top:8px">Rechercher les données dans le texte corrigé</button>
+    </details>
+  </section>
+  <div class="ocr-footer">
+    <div class="row">
+      <button type="button" class="btn sec" id="ocr-back">Retour</button>
+      <button type="button" class="btn red" id="ocr-send" disabled>Créer les tickets sélectionnés (0)</button>
+    </div>
+  </div>
 </div></div>
 
 <!-- Aperçu et création de masse (IAM) -->
@@ -337,13 +423,13 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 <div class="ov" id="ov-form"><div class="card">
   <b id="f-title">Création ticket dérangement</b>
   <div class="row">
-    <div><label>Nd</label><input id="f-nd" inputmode="numeric" placeholder="0531122180"></div>
-    <div><label>Contact</label><input id="f-ct" inputmode="numeric" placeholder="0623242576"></div>
+    <div><label>Nd</label><input id="f-nd" maxlength="12" inputmode="numeric" placeholder="0531122180"></div>
+    <div><label>Contact</label><input id="f-ct" maxlength="12" inputmode="numeric" placeholder="0623242576"></div>
   </div>
   <label>Port</label><select id="f-port"></select>
-  <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" placeholder="11-10">
+  <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" maxlength="20" placeholder="11-10">
   <label>Type</label><select id="f-type"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>
-  <label>Commentaire</label><textarea id="f-cm" rows="3"></textarea>
+  <label>Commentaire</label><textarea id="f-cm" rows="3" maxlength="1000"></textarea>
   <p class="mut hide" id="f-import-hint">Ticket importé : vous pouvez compléter les champs manquants progressivement.</p>
   <div class="err" id="f-err"></div>
   <div class="row" style="margin-top:6px"><button class="btn sec" data-close="ov-form">Annuler</button><button class="btn red" id="f-send">Création et envoi</button></div>
@@ -352,16 +438,29 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 <!-- Résultat technicien Bestrave -->
 <div class="ov" id="ov-res"><div class="card">
   <b id="m-title">Transférer</b>
-  <label>Transport</label><input id="m-tr" placeholder="Transport">
-  <label>PC</label><input id="m-pc" placeholder="PC">
+  <label>Transport</label><input id="m-tr" maxlength="80" placeholder="Transport">
+  <label>PC</label><input id="m-pc" maxlength="80" placeholder="PC">
   <label>Motif</label><select id="m-mo"></select>
-  <label>Commentaire</label><textarea id="m-cm" rows="3" placeholder="Commentaire (facultatif)"></textarea>
+  <label>Commentaire</label><textarea id="m-cm" rows="3" maxlength="1000" placeholder="Commentaire (facultatif)"></textarea>
   <div class="row" style="margin-top:16px"><button class="btn sec" data-close="ov-res">Annuler</button><button class="btn red" id="m-ok">Envoyer</button></div>
 </div></div>
 
+<!-- Changement de mot de passe -->
+<div class="ov" id="ov-password"><div class="card" role="dialog" aria-modal="true" aria-labelledby="cp-title">
+  <b id="cp-title">Changer le mot de passe</b>
+  <label for="cp-current">Mot de passe actuel</label>
+  <input id="cp-current" type="password" maxlength="128" autocomplete="current-password">
+  <label for="cp-new">Nouveau mot de passe</label>
+  <input id="cp-new" type="password" maxlength="128" autocomplete="new-password" placeholder="12 caractères minimum">
+  <label for="cp-new2">Confirmer le nouveau mot de passe</label>
+  <input id="cp-new2" type="password" maxlength="128" autocomplete="new-password">
+  <div class="err" id="cp-msg" role="alert" aria-live="polite"></div>
+  <div class="row" style="margin-top:16px"><button class="btn sec" id="cp-cancel" type="button">Annuler</button><button class="btn red" id="cp-save" type="button">Modifier</button></div>
+</div></div>
+
 <script>
-//  Remplacez par l'URL de votre Web App Apps Script (doit finir par /exec)
-const API_URL = "https://script.google.com/macros/s/AKfycbwhq_5NWOJJlQkAiN-NYuwd5lZAUmRwUykQaE_Ydc-pSXwvj9dyCztBqG0QbpdsPeAVXg/exec";
+//  Collez ici l'URL de votre déploiement Apps Script existant (elle doit finir par /exec).
+const API_URL = "https://script.google.com/macros/s/AKfycbxhCSd8-m-xGx8aEjQNIdCRpy0SdxY59aijE1LpwgWPU4__ZxhUR9tlkzANXudG_TSIxg/exec";
 //  ===== VOTRE LOGO : collez ici le lien de l'image (https://...) ou une image en base64 (data:image/png;base64,...) =====
 //  Laissez vide ("") pour garder l'icône par défaut.
 const LOGO = "logo.png";
@@ -390,13 +489,13 @@ MHOU-TA-KSARLKBIRMRINA1:1-0-4-58
 MHOU-TA-KSARKBIRORMVAL:1-0-12-11
 MNOT-KS-BASATINE:1-1-5-35
 MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
-const MOTIFS=['normalisation pc','changement rj11','routeur défectueux','file isolé sur pc','file isolé sur transport','problème ip','problème navigation','changement jarretière au niveau répartiteur'];
+const MOTIFS=['normalisation pc','changement rj11','routeur défectueux','file isolé sur pc','file isolé sur transport','problème ip','problème navigation','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','pc degrade'];
 const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave'};
 
 const $=s=>document.querySelector(s);
-function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-// Session de l'appareil : jeton + utilisateur. Les tickets viennent de Google Sheets (localStorage = simple cache).
+function load(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+// Session de l'onglet : jeton + utilisateur + cache tickets en sessionStorage (effacés à la fermeture de l'onglet ; le backend limite de toute façon la session à 8 heures).
 const S={tickets:[],techs:[],user:null,token:'',sub:'open',day:null,dayRows:null,dayErr:''};   // day=null : aujourd'hui
 const open=new Set();let menuId=null,pick=null,editId=null,resId=null,resMode='tech',busy=0,lastSnap='',daySeq=0;
 S.token=load('dk_token','');S.user=load('dk_user',null);
@@ -416,8 +515,9 @@ $('#m-mo').innerHTML=MOTIFS.map(m=>`<option>${esc(m)}</option>`).join('');
 /* ===================== Connexion Google Apps Script ===================== */
 // Form-urlencoded => Apps Script remplit e.parameter ; réponse JSON
 async function api(params){
-  if(!API_URL||API_URL.includes('XXXX'))throw new Error('URL Apps Script non configurée');
-  const q={...params};if(S.token)q.token=S.token;
+  if(!API_URL||API_URL.includes('COLLER_ICI'))throw new Error('URL Apps Script non configurée');
+  const q={...params};
+  if(S.token&&!['login','setup'].includes(params.action))q.token=S.token;   // jamais d'ancien token sur login/setup
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams(q).toString(),redirect:'follow'});
   const j=JSON.parse(await r.text());
   if(j&&j.auth&&S.token)showLogin(j.message);   // session expirée ou invalide
@@ -449,7 +549,7 @@ async function send(params){
   try{
     const r=await api(params);
     if(!r.success)throw new Error(r.message||'Erreur serveur');
-    setSync('ok');
+    setSync('ok');return r;
   }catch(e){
     if(S.token){
       setSync('err',e.message);
@@ -466,9 +566,10 @@ function applyLocal(t,p){
   const r={...p};
   if('transport' in r||'pc' in r||'motif' in r||'resultAt' in r||'resultComment' in r){
     if(!r.motif&&!r.transport&&!r.pc&&!r.resultComment)t.result=null;
-    else t.result={transport:r.transport,pc:r.pc,motif:r.motif,comment:r.resultComment,at:r.resultAt};
+    else t.result={transport:r.transport,pc:r.pc,motif:r.motif,comment:r.resultComment,at:Date.now()};   // affichage local seulement : le serveur génère le vrai resultAt
     delete r.transport;delete r.pc;delete r.motif;delete r.resultAt;delete r.resultComment;
   }
+  if(p.status==='assigned'||p.status==='new'){t.result=null;t.validatedAt=null}   // le serveur efface l'ancien résultat à l'assignation / récupération
   Object.assign(t,r);
 }
 // Mise à jour immédiate à l'écran + envoi à Google Sheets
@@ -478,41 +579,41 @@ function patchTicket(t,p){
 }
 
 /* ===================== Connexion / session ===================== */
-const wLabels={id:'Continuer',create:'Enregistrer',login:'Se connecter'};
-let wStep='id',wInfo=null;
+let wMode='login';   // 'login' (connexion normale) ou 'activate' (première connexion / mot de passe oublié)
+const wLabels={login:'Se connecter',activate:'Activer et se connecter'};
 function wMsg(m){$('#w-msg').textContent=m||''}
-function wSet(step){
-  wStep=step;wMsg('');
-  const create=step==='create',tech=!!(wInfo&&wInfo.role==='tech');
-  $('#w-id').readOnly=step!=='id';
-  $('#w-back').classList.toggle('hide',step==='id');
-  $('#w-login-box').classList.toggle('hide',!(create&&tech));
-  $('#w-pass-f').classList.toggle('hide',step==='id');
-  $('#w-pass2-f').classList.toggle('hide',!create);
-  $('#w-pass-f label').textContent=create?'Nouveau mot de passe':'Mot de passe';
-  $('#w-pass').placeholder=create?'6 caractères minimum':'Mot de passe';
-  $('#w-pass').autocomplete=create?'new-password':'current-password';
-  ['#w-pass','#w-pass2','#w-login'].forEach(s=>{$(s).value=''});
+function wSet(mode){
+  wMode=mode;wMsg('');
+  const act=mode==='activate';
+  // Aucune information sur le compte (existence, nom, rôle, mot de passe déjà créé)
+  // n'est demandée ni affichée avant une connexion réussie.
+  $('#w-code-box').classList.toggle('hide',!act);
+  $('#w-login-box').classList.toggle('hide',!act);
+  $('#w-pass2-f').classList.toggle('hide',!act);
+  $('#w-pass-f label').textContent=act?'Nouveau mot de passe':'Mot de passe';
+  $('#w-pass').placeholder=act?'Nouveau mot de passe (12 caractères minimum)':'Mot de passe';
+  $('#w-pass').autocomplete=act?'new-password':'current-password';
+  ['#w-code','#w-login','#w-pass','#w-pass2'].forEach(sel=>{$(sel).value=''});
   ['w-pass','w-pass2'].forEach(i=>{const b=document.querySelector('[data-eye="'+i+'"]');$('#'+i).type='password';b.classList.remove('on');b.setAttribute('aria-label','Afficher le mot de passe')});
   meter();
-  $('#w-title').textContent=create?'Créez votre accès':step==='login'?'Connexion':'Bienvenue';
-  $('#w-sub').textContent=create
-    ?(tech?'ID reconnu : '+wInfo.name+'. Choisissez votre login et votre mot de passe.':'Première connexion : choisissez un mot de passe personnel.')
-    :step==='login'?'Bonjour '+wInfo.name+', entrez votre mot de passe.'
-    :'Entrez votre ID (technicien Bestrave) ou votre nom (technicien IAM / orienteur).';
-  $('#w-btn').textContent=wLabels[step];
-  setTimeout(()=>(step==='id'?$('#w-id'):(create&&tech?$('#w-login'):$('#w-pass'))).focus(),100);
+  $('#w-title').textContent=act?'Activation du compte':'Connexion';
+  $('#w-sub').textContent=act
+    ?"Entrez le code secret donné par l'administrateur, puis choisissez votre mot de passe. Technicien Bestrave : choisissez aussi votre login lors de la première activation."
+    :'Entrez votre identifiant et votre mot de passe.';
+  $('#w-btn').textContent=wLabels[mode];
+  $('#w-mode').textContent=act?'Retour à la connexion':'Première connexion / mot de passe oublié';
+  setTimeout(()=>$('#w-id').focus(),100);
 }
-// Indicateur de force du mot de passe (création d'accès)
+// Indicateur de force du mot de passe (activation)
 function meter(){
-  const p=$('#w-pass').value,on=wStep==='create'&&p.length>0,m=$('#w-meter'),h=$('#w-hint');
+  const p=$('#w-pass').value,on=wMode==='activate'&&p.length>0,m=$('#w-meter'),h=$('#w-hint');
   m.classList.toggle('hide',!on);h.classList.toggle('hide',!on);
   if(!on)return;
   const c=[/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length;
-  const pts=(p.length>=8)+(p.length>=12)+(c>=2)+(c>=3);
-  const l=p.length<6||pts<=1?1:pts<=3?2:3;
+  const pts=(p.length>=12)+(p.length>=16)+(c>=2)+(c>=3);
+  const l=p.length<12||pts<=1?1:pts<=3?2:3;
   m.dataset.l=h.dataset.l=l;
-  h.textContent=p.length<6?'Trop court : 6 caractères minimum.':l===1?'Faible. Allongez-le.':l===2?'Correct. Plus long, c\'est mieux.':'Fort. La longueur compte plus que l\'astuce.';
+  h.textContent=p.length<12?'Trop court : 12 caractères minimum.':l===1?'Faible. Allongez-le.':l===2?'Correct. Plus long, c\'est mieux.':'Fort. La longueur compte plus que l\'astuce.';
 }
 $('#w-pass').addEventListener('input',meter);
 document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
@@ -521,21 +622,23 @@ document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
   b.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');i.focus();
 });
 function clearSession(){
-  ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ocrReset(); // Efface les images et propositions OCR lors du changement de session.
+  ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{sessionStorage.removeItem(k)}catch(e){}});
   S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;
 }
 function applyHeader(){
   const u=S.user;
   $('#who').textContent=u?ROLE[u.role]+' · '+u.name:'';
   $('#logout').classList.toggle('hide',!u);
+  $('#change-password').classList.toggle('hide',!u);
   $('#b-new').classList.toggle('hide',!(u&&u.role==='iam'));
 }
 function showLogin(msg){
   clearSession();applyHeader();
   $('#list').innerHTML='';$('#subs').innerHTML='';$('#sync').textContent='';$('#q-res').innerHTML='';$('#q').value='';
   document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));
-  wInfo=null;$('#w-id').value='';
-  $('#ov-login').classList.add('on');wSet('id');
+  $('#w-id').value='';
+  $('#ov-login').classList.add('on');wSet('login');
   if(msg)wMsg(msg);
 }
 function startSession(r){
@@ -545,37 +648,64 @@ function startSession(r){
   $('#ov-login').classList.remove('on');
   S.sub='open';render();sync();
 }
-$('#logout').onclick=()=>{if(confirm('Se déconnecter ?'))showLogin()};
-$('#w-back').onclick=()=>{wInfo=null;wSet('id');$('#w-id').focus()};
+$('#logout').onclick=async()=>{
+  if(!confirm('Se déconnecter ?'))return;
+  try{await api({action:'logout'})}catch(e){/* même si le réseau échoue, on efface la session locale */}
+  finally{showLogin()}
+};
+$('#w-mode').onclick=()=>wSet(wMode==='login'?'activate':'login');
 $('#w-btn').onclick=async()=>{
-  const id=$('#w-id').value.trim(),btn=$('#w-btn');
-  if(!id){wMsg('Entrez votre ID ou votre nom.');return}
+  const id=$('#w-id').value.trim(),btn=$('#w-btn'),pw=$('#w-pass').value;
+  if(!id||!pw){wMsg('Entrez votre identifiant et votre mot de passe.');return}
+  let params;
+  if(wMode==='activate'){
+    const code=$('#w-code').value.trim(),lg=$('#w-login').value.trim().toLowerCase();
+    if(!code){wMsg("Entrez le code d'activation donné par l'administrateur.");return}
+    if(lg&&!/^[a-z0-9._-]{3,20}$/.test(lg)){wMsg('Login invalide (3 à 20 caractères : lettres, chiffres, . _ -).');return}
+    if(pw.length<12){wMsg('12 caractères minimum pour le mot de passe.');return}
+    if(pw!==$('#w-pass2').value){wMsg('Les deux mots de passe ne correspondent pas.');return}
+    params={action:'setup',identifier:id,code:code,login:lg,password:pw};
+  }else{
+    params={action:'login',identifier:id,password:pw};
+  }
   btn.disabled=true;btn.classList.add('loading');btn.textContent='Veuillez patienter...';
   try{
-    if(wStep==='id'){
-      const r=await api({action:'checkUser',identifier:id});
-      if(!r.success){wMsg(r.message||'ID ou nom introuvable.');return}
-      wInfo=r;wSet(r.hasPassword?'login':'create');
-    }else if(wStep==='create'){
-      const pw=$('#w-pass').value,lg=$('#w-login').value.trim().toLowerCase();
-      if(wInfo.role==='tech'&&!/^[a-z0-9._-]{3,20}$/.test(lg)){wMsg('Login invalide (3 à 20 caractères : lettres, chiffres, . _ -).');return}
-      if(pw.length<6){wMsg('6 caractères minimum.');return}
-      if(pw!==$('#w-pass2').value){wMsg('Les mots de passe ne correspondent pas.');return}
-      const r=await api({action:'setup',identifier:id,password:pw,login:lg});
-      if(!r.success){wMsg(r.message||"Échec de l'enregistrement.");return}
-      startSession(r);
-    }else{
-      const r=await api({action:'login',identifier:id,password:$('#w-pass').value});
-      if(!r.success){wMsg(r.message||'Mot de passe incorrect.');return}
-      startSession(r);
-    }
+    const r=await api(params);
+    if(!r.success){wMsg(r.message||(wMode==='activate'?"Code d'activation invalide ou expiré.":'Identifiant ou mot de passe incorrect.'));return}
+    startSession(r);
   }catch(e){
     console.error(e);wMsg(e.message&&e.message.includes('configurée')?e.message:'Impossible de contacter le serveur.');
   }finally{
-    btn.disabled=false;btn.classList.remove('loading');btn.textContent=wLabels[wStep];
+    btn.disabled=false;btn.classList.remove('loading');btn.textContent=wLabels[wMode];
   }
 };
-['#w-id','#w-login','#w-pass','#w-pass2'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter')$('#w-btn').click()}));
+['#w-id','#w-code','#w-login','#w-pass','#w-pass2'].forEach(sel=>$(sel).addEventListener('keydown',e=>{if(e.key==='Enter')$('#w-btn').click()}));
+
+/* ===================== Changement de mot de passe ===================== */
+$('#change-password').onclick=()=>{
+  ['#cp-current','#cp-new','#cp-new2'].forEach(sel=>{$(sel).value=''});
+  $('#cp-msg').textContent='';
+  $('#ov-password').classList.add('on');$('#cp-current').focus();
+};
+$('#cp-cancel').onclick=()=>$('#ov-password').classList.remove('on');
+$('#cp-save').onclick=async()=>{
+  const btn=$('#cp-save'),msg=$('#cp-msg');
+  const cur=$('#cp-current').value,nw=$('#cp-new').value;
+  msg.textContent='';
+  if(!cur||nw.length<12){msg.textContent='Nouveau mot de passe : 12 caractères minimum.';return}
+  if(nw!==$('#cp-new2').value){msg.textContent='Les deux nouveaux mots de passe ne correspondent pas.';return}
+  btn.disabled=true;
+  try{
+    const r=await api({action:'changePassword',currentPassword:cur,newPassword:nw});
+    if(!r.success){msg.textContent=r.message||'Modification impossible.';return}
+    // Le backend a révoqué les autres sessions et renvoie un token frais pour cet appareil.
+    S.token=r.token;save('dk_token',S.token);
+    $('#ov-password').classList.remove('on');
+    alert('Mot de passe modifié. Les autres sessions ont été fermées.');
+  }catch(e){
+    msg.textContent='Connexion au serveur impossible. Réessayez.';
+  }finally{btn.disabled=false}
+};
 
 /* ===================== Interface ===================== */
 const isClosed=t=>t.status==='valide';
@@ -587,23 +717,91 @@ function statusText(t){
 }
 const missingFields=t=>[['nd','ND'],['contact','Contact'],['port','Port']].filter(([k])=>!String(t[k]??'').trim()).map(([,label])=>label);
 const showField=v=>String(v??'').trim()?esc(v):'<span class="missing-field">Non renseigné</span>';
+const formatMes=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v??''))?String(v).split('-').reverse().join('/'):String(v??'');
+const snaTag=t=>t.sna===true?'<span class="sna-tag">SNA</span>':'';
+// Une seule définition des champs pour l'affichage et la copie WhatsApp.
+function ticketFields(t){
+  const item=(label,value,html)=>({label,value:String(value??''),html:html===undefined?esc(value):html});
+  const shown=(label,value)=>item(label,String(value??'').trim()?value:'Non renseigné',showField(value));
+  const type=t.type==='urgent'?'URGENT':'Moyen';
+  const fields=[
+    shown('Nd',t.nd),shown('Contact',t.contact),shown('Port',t.port),
+    item('Type',type,t.type==='urgent'?'<span class="badge">URGENT</span>':esc(type)),
+    item('Commentaire IAM',t.comment||'—'),item('Envoyé le',fmt(t.createdAt))
+  ];
+  if(t.repeatFrom){
+    const rep='dernier traitement le '+fmt(t.repeatFrom)+' ('+ago(t.repeatFrom)+')';
+    fields.push(item(REPEAT_LABEL,rep,'<span class="rep-txt">'+esc(rep)+'</span>'));
+  }
+  if(t.mesDate)fields.push(item('Date MES',formatMes(t.mesDate)));
+  if(t.sna===true)fields.push(item('SNA','Oui'));
+  if(t.editedAt)fields.push(item('Modifié le',fmt(t.editedAt)));
+  if(t.assignedTo)fields.push(item('Technicien',t.assignedTo));
+  if(t.result)fields.push(item('Transport',t.result.transport),item('PC',t.result.pc),
+    item('Motif',t.result.motif),item('Commentaire technicien',t.result.comment||'—'),item('Traité le',fmt(t.result.at)));
+  if(t.status==='rejected')fields.push(item('Statut','Ticket non validé'));
+  if(t.status==='valide')fields.push(item('Validé le',fmt(t.validatedAt)));
+  return fields;
+}
+// Le sous-titre HTML vient uniquement de build/statusText et ses valeurs sont échappées.
+function ticketPlainStatus(sub){
+  const el=document.createElement('div');
+  el.innerHTML=String(sub??'').replace(/<br\s*\/?\s*>/gi,'\n');
+  return el.textContent.trim();
+}
+function ticketCopyText(t,sub=statusText(t)){
+  const heading='*'+(String(t.nd??'').trim()||'ND manquant')+'*';
+  const status=ticketPlainStatus(sub);
+  return [heading,...(status?[status]:[]),'',...ticketFields(t).map(f=>'*'+f.label+' :* '+f.value)].join('\n');
+}
+function ticketCopyButton(t,sub=statusText(t)){
+  // Encoder aussi les retours à la ligne pour conserver le texte exact dans l'attribut.
+  const text=esc(ticketCopyText(t,sub)).replace(/\r?\n/g,'&#10;');
+  return '<button type="button" class="ticket-copy" data-copy-ticket="'+text+'" aria-label="Copier les informations du ticket" title="Copier pour WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copier</span></button>';
+}
+function legacyCopyText(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.readOnly=true;
+  ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px';
+  const previous=document.activeElement;
+  document.body.appendChild(ta);
+  try{ta.focus();ta.select();ta.setSelectionRange(0,text.length);return document.execCommand('copy')}
+  finally{ta.remove();if(previous&&previous.isConnected){try{previous.focus({preventScroll:true})}catch(e){}}}
+}
+async function copyTicket(btn){
+  const text=btn.getAttribute('data-copy-ticket');if(!text||btn.disabled)return;
+  const label=btn.querySelector('span');let ok=false;btn.disabled=true;
+  // Web / Android WebView : API moderne, puis solution de secours sans plugin.
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true}}catch(e){}
+  if(!ok){try{ok=legacyCopyText(text)}catch(e){}}
+  // Compatible avec le plugin clipboard Cordova s'il est déjà présent.
+  if(!ok){
+    try{
+      const plugin=window.cordova&&window.cordova.plugins&&window.cordova.plugins.clipboard;
+      if(plugin&&typeof plugin.copy==='function')ok=await new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(false),2500);
+        plugin.copy(text,()=>{clearTimeout(timer);resolve(true)},()=>{clearTimeout(timer);resolve(false)});
+      });
+    }catch(e){}
+  }
+  if(label)label.textContent=ok?'Copié':'Copie impossible';
+  if(!ok)window.prompt('Copiez le texte du ticket manuellement :',text);
+  setTimeout(()=>{if(btn.isConnected){btn.disabled=false;if(label)label.textContent='Copier'}},1500);
+}
+document.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-copy-ticket]');if(btn)copyTicket(btn);
+});
 function ticket(t,sub,actions,force){
   const missing=missingFields(t);
   const warning=missing.length?'<span class="missing-tag">⚠ Informations manquantes : '+esc(missing.join(', '))+'</span>':'';
   const repTag=t.repeatFrom?'<span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'';
   const cls=t.status==='valide'?'closed':t.status==='done'?'done':t.status==='rejected'?'rej':'';
-  const det=`<b>Nd :</b> ${showField(t.nd)}<br><b>Contact :</b> ${showField(t.contact)}<br><b>Port :</b> ${showField(t.port)}<br><b>Type :</b> ${t.type==='urgent'?'<span class="badge">URGENT</span>':'Moyen'}<br><b>Commentaire IAM :</b> ${esc(t.comment)||'—'}<br><b>Envoyé le :</b> ${fmt(t.createdAt)}`
-   +(t.repeatFrom?`<br><b>${REPEAT_LABEL} :</b> <span class="rep-txt">dernier traitement le ${fmt(t.repeatFrom)} (${ago(t.repeatFrom)})</span>`:'')
-   +(t.editedAt?`<br><b>Modifié le :</b> ${fmt(t.editedAt)}`:'')
-   +(t.assignedTo?`<br><b>Technicien :</b> ${esc(t.assignedTo)}`:'')
-   +(t.result?`<br><b>Transport :</b> ${esc(t.result.transport)}<br><b>PC :</b> ${esc(t.result.pc)}<br><b>Motif :</b> ${esc(t.result.motif)}<br><b>Commentaire technicien :</b> ${esc(t.result.comment)||'—'}<br><b>Traité le :</b> ${fmt(t.result.at)}`:'')
-   +(t.status==='rejected'?'<br><b>Statut :</b> Ticket non validé':'')
-   +(t.status==='valide'?`<br><b>Validé le :</b> ${fmt(t.validatedAt)}`:'');
+  const det=ticketFields(t).map(f=>'<b>'+esc(f.label)+' :</b> '+f.html).join('<br>');
   const kcls=cls||(missing.length?'incomplete':'');
   const kebab=actions?`<div class="kebab-wrap"><button type="button" class="kebab ${kcls}" data-act="menu" aria-label="Actions" aria-haspopup="true" aria-expanded="${menuId===t.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="menu" role="menu">${actions}</div></div>`:'';
-  return `<div class="tk ${open.has(t.id)||force?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${t.id}"><div class="main">${kebab}
-    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}</div>
-    <div class="door"><div><div class="det">${det}</div></div></div></div></div>`;
+  return `<div class="tk ${open.has(t.id)||force?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
+    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}${snaTag(t)}</div>
+    <div class="door"><div><div class="det">${det}<div class="ticket-copy-line">${ticketCopyButton(t,sub)}</div></div></div></div></div></div>`;
 }
 
 function build(t){
@@ -695,16 +893,18 @@ function closedTable(L){
   const td=(v,wrap)=>`<td style="${TS}background:#fff;${wrap?'min-width:130px':'white-space:nowrap'}">${v||'—'}</td>`;
   const rows=[...L].sort((a,b)=>b.validatedAt-a.validatedAt).map(t=>{
     const r=t.result||{};
-    return `<tr>${td(esc(t.nd))}${td(esc(t.contact))}${td(esc(t.port))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(tm(t.validatedAt))}</tr>`;
+    return `<tr>${td(esc(t.nd)+snaTag(t))}${td(esc(t.contact))}${td(esc(t.port))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(tm(t.validatedAt))}<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(t)}</td></tr>`;
   }).join('');
-  const head=['Nd','Contact','Port','Technicien','Transport','PC','Motif','Commentaire','Clôture'].map(th).join('');
+  const head=['Nd','Contact','Port','Technicien','Transport','PC','Motif','Commentaire','Clôture'].map(th).join('')+'<th class="copy-col" style="'+TS+'background:#e9e9ec">Copie</th>';
   return `<div class="tw" style="background:#fff"><table id="cl-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head}</tr>${rows}</table></div>`;
 }
 // Copie le tableau (HTML mis en forme + texte brut) pour le coller dans un mail
 async function copyTable(btn){
   const el=$('#cl-tbl');if(!el)return;
-  const html=el.outerHTML;
-  const text=[...el.rows].map(r=>[...r.cells].map(c=>c.innerText.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
+  // Ne pas inclure les boutons de copie individuels dans le tableau destiné au mail.
+  const exportTable=el.cloneNode(true);exportTable.querySelectorAll('.copy-col,.sna-tag').forEach(c=>c.remove());
+  const html=exportTable.outerHTML;
+  const text=[...exportTable.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
   let ok=false;
   try{
     if(navigator.clipboard&&window.ClipboardItem){
@@ -714,9 +914,13 @@ async function copyTable(btn){
   }catch(e){}
   if(!ok){   // solution de secours : sélection + copie
     try{
-      const rg=document.createRange();rg.selectNode(el);
-      const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);
-      ok=document.execCommand('copy');sl.removeAllRanges();
+      const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0';
+      holder.appendChild(exportTable);document.body.appendChild(holder);
+      try{
+        const rg=document.createRange();rg.selectNode(exportTable);
+        const sl=getSelection();sl.removeAllRanges();sl.addRange(rg);
+        ok=document.execCommand('copy');sl.removeAllRanges();
+      }finally{holder.remove()}
     }catch(e){}
   }
   btn.textContent=ok?'✔ Copié':'Copie impossible';
@@ -751,11 +955,343 @@ function openRes(t,edit,mode){
   $('#ov-res').classList.add('on');
 }
 $('#b-new').onclick=()=>$('#ov-mode').classList.add('on');
-$('#mode-manual').onclick=()=>{$('#ov-mode').classList.remove('on');openForm(null)};
+$('#mode-manual').onclick=()=>{if(!ocrIam())return;$('#ov-mode').classList.remove('on');$('#ov-manual').classList.add('on')};
 $('#mode-auto').onclick=()=>{$('#ov-mode').classList.remove('on');$('#ov-import').classList.add('on');loadImport()};
+// ===================== Création manuelle par image (IAM) =====================
+const OCR_CDN='https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/';
+const OCR_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0';
+const OCR_LANG='https://tessdata.projectnaptha.com/4.0.0';
+const O={files:[],urls:[],texts:[],rows:[],pools:{nd:[],contact:[],port:[]},running:false,sending:false,run:0};
+let ocrLibPromise=null;
+const ocrUnique=a=>[...new Set(a.filter(Boolean))];
+const ocrIam=()=>!!(S.user&&S.user.role==='iam'&&S.token);
+function ocrStatus(msg){$('#ocr-status').textContent=msg||''}
+function ocrRevoke(){O.urls.forEach(u=>URL.revokeObjectURL(u));O.urls=[]}
+function ocrReset(){
+  O.run++;ocrRevoke();O.files=[];O.texts=[];O.rows=[];O.pools={nd:[],contact:[],port:[]};O.running=false;O.sending=false;
+  $('#ocr-files').value='';$('#ocr-file2').value='';$('#ocr-previews').innerHTML='';$('#ocr-texts').innerHTML='';$('#ocr-rows').innerHTML='';
+  $('#ocr-result').classList.add('hide');$('#ocr-progress').classList.add('hide');$('#ocr-progress').value=0;$('#ocr-raw-detail').open=false;
+  ocrStatus('');ocrControls();
+}
+function ocrControls(){
+  const locked=O.running||O.sending;
+  const count=O.rows.filter(r=>r.selected&&!r.sent).length;
+  $('#ocr-count').textContent=O.rows.length+' ticket(s) proposé(s) • '+count+' sélectionné(s) • '+O.rows.filter(r=>r.sent).length+' envoyé(s)';
+  $('#ocr-send').textContent='Créer les tickets sélectionnés ('+count+')';
+  $('#ocr-send').disabled=locked||!count;
+  $('#ocr-files').disabled=locked;$('#ocr-file2').disabled=locked;
+  $('#ocr-file2-box').classList.toggle('hide',O.files.length!==1);
+  $('#ocr-analyze').disabled=locked||!O.files.length;
+  $('#ocr-back').disabled=locked;
+  ['#ocr-select-all','#ocr-select-none','#ocr-add','#ocr-reparse'].forEach(s=>$(s).disabled=locked);
+  document.querySelectorAll('#ocr-rows input,#ocr-rows select,#ocr-rows textarea,#ocr-texts textarea').forEach(e=>{
+    const row=e.closest('[data-ocr-row]');
+    e.disabled=locked||!!(row&&O.rows[+row.dataset.ocrRow]&&O.rows[+row.dataset.ocrRow].sent);
+  });
+}
+function ocrClearResults(){
+  O.texts=[];O.rows=[];O.pools={nd:[],contact:[],port:[]};
+  $('#ocr-result').classList.add('hide');$('#ocr-rows').innerHTML='';$('#ocr-texts').innerHTML='';ocrControls();
+}
+function ocrHasDraft(){return O.rows.some(r=>!r.sent)}
+$('#mode-normal').onclick=()=>{if(!ocrIam())return;$('#ov-manual').classList.remove('on');openForm(null)};
+$('#manual-back').onclick=()=>{$('#ov-manual').classList.remove('on');if(ocrIam())$('#ov-mode').classList.add('on')};
+$('#mode-image').onclick=()=>{
+  if(!ocrIam())return;$('#ov-manual').classList.remove('on');ocrReset();$('#ov-ocr').classList.add('on');
+};
+$('#ocr-back').onclick=()=>{
+  if(O.running||O.sending)return;
+  if(ocrHasDraft()&&!confirm('Quitter et effacer les données non envoyées ?'))return;
+  ocrReset();$('#ov-ocr').classList.remove('on');if(ocrIam())$('#ov-manual').classList.add('on');
+};
+function ocrChooseFiles(e,append){
+  const picked=[...e.target.files];if(!picked.length)return;
+  const files=append?[...O.files,...picked]:picked;
+  if(ocrHasDraft()&&!confirm('Remplacer les images et effacer les données non envoyées ?')){
+    e.target.value='';ocrStatus('Images précédentes conservées.');return;
+  }
+  // Valider avant de remplacer les images déjà choisies.
+  if(files.length>2||files.some(f=>!f.type.startsWith('image/')||f.size>20*1024*1024)){
+    e.target.value='';ocrStatus('Sélectionnez 1 ou 2 images (20 Mo maximum chacune).');return;
+  }
+  if(!append)$('#ocr-file2').value='';
+  ocrRevoke();O.files=[];ocrClearResults();$('#ocr-previews').innerHTML='';ocrStatus('');
+  O.files=files;
+  files.forEach((file,i)=>{
+    const url=URL.createObjectURL(file);O.urls.push(url);
+    const box=document.createElement('div');box.className='ocr-file';
+    const img=document.createElement('img');img.src=url;img.alt='Image '+(i+1);
+    const name=document.createElement('span');name.className='mut';name.textContent='Image '+(i+1)+' · '+file.name;
+    box.append(img,name);$('#ocr-previews').append(box);
+  });
+  ocrStatus(files.length+' image(s) prête(s).');ocrControls();
+}
+$('#ocr-files').onchange=e=>ocrChooseFiles(e,false);
+$('#ocr-file2').onchange=e=>ocrChooseFiles(e,true);
+function ocrLoadLib(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  if(ocrLibPromise)return ocrLibPromise;
+  ocrLibPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=OCR_CDN+'tesseract.min.js';script.async=true;
+    let timer=setTimeout(()=>fail('Téléchargement OCR trop long.'),30000);
+    function fail(msg){clearTimeout(timer);script.remove();ocrLibPromise=null;reject(new Error(msg))}
+    script.onload=()=>{clearTimeout(timer);if(window.Tesseract)resolve(window.Tesseract);else fail('Moteur OCR indisponible.')};
+    script.onerror=()=>fail('Moteur OCR inaccessible. Vérifiez la connexion Internet.');
+    document.head.append(script);
+  });
+  return ocrLibPromise;
+}
+// Aligne les mots détectés par leur position verticale. Utile pour les captures de tableaux
+// dont le texte OCR brut peut être découpé en plusieurs colonnes.
+function ocrLines(data){
+  const words=(data.words||[]).filter(w=>w.text&&w.bbox&&w.bbox.y1>w.bbox.y0).map(w=>({
+    text:w.text,x:w.bbox.x0,x1:w.bbox.x1,y:(w.bbox.y0+w.bbox.y1)/2,h:w.bbox.y1-w.bbox.y0
+  })).sort((a,b)=>a.y-b.y);
+  if(!words.length)return String(data.text||'');
+  const lines=[];
+  words.forEach(w=>{
+    let group=lines[lines.length-1];
+    if(!group||Math.abs(w.y-group.y)>Math.max(3,Math.min(group.h,w.h)*.55)){
+      group={y:w.y,h:w.h,words:[]};lines.push(group);
+    }
+    group.words.push(w);group.y=group.words.reduce((sum,v)=>sum+v.y,0)/group.words.length;
+  });
+  return lines.map(g=>{
+    const arr=g.words.sort((a,b)=>a.x-b.x);
+    return arr.map((w,i)=>i&&w.x-arr[i-1].x1>Math.max(7,w.h*1.1)?' | '+w.text:(i?' ':'')+w.text).join('');
+  }).join('\n');
+}
+function ocrNormalizePhone(value){
+  let d=String(value||'').replace(/\D/g,'');
+  if(d.startsWith('00212'))d='0'+d.slice(5);
+  else if(d.startsWith('212')&&d.length===12)d='0'+d.slice(3);
+  return d;
+}
+function ocrPhoneList(text){
+  const s=String(text||'');
+  const rx=/(?:^|[^A-Za-z0-9])((?:\+212|00212|212|0)[ .-]*[5-7](?:[ .-]*\d){8})(?![A-Za-z0-9])/g;
+  return ocrUnique([...s.matchAll(rx)].map(m=>ocrNormalizePhone(m[1])).filter(v=>/^0[5-7]\d{8}$/.test(v)));
+}
+function ocrLabeledPhone(line,kind){
+  const label=kind==='nd'?'(?:n[.°º]?\\s*d[.°º]?|num[ée]ro\\s*(?:de\\s*)?(?:ligne|d[ée]signation))':'(?:contact(?:\\s+client)?|t[ée]l[ée]phone|t[ée]l[.]?|mobile|gsm)';
+  const rx=new RegExp('(?:^|[^a-z0-9])'+label+'\\s*(?:[:=|]\\s*)?(?:(\\+?212|00212)[ .-]*)?(\\d(?:[ .-]*\\d){5,11})(?![a-z0-9])','gi');
+  return ocrUnique([...line.matchAll(rx)].map(m=>ocrNormalizePhone((m[1]||'')+m[2])).filter(v=>/^\d{6,12}$/.test(v)));
+}
+function ocrNormalizePort(value){
+  return String(value||'').toUpperCase().trim().replace(/[–—−]/g,'-').replace(/\s*([-:])\s*/g,'$1');
+}
+function ocrPortList(line){
+  const s=ocrNormalizePort(line);
+  return ocrUnique((s.match(/\b[A-Z][A-Z0-9]{2,}(?:-[A-Z0-9]+)+:\d+-\d+-\d+-\d+\b/g)||[]).filter(v=>v.length<=100));
+}
+function ocrMakeRow({nd='',contact='',port='',source='Saisie manuelle'}={}){
+  return {nd,contact,port,source,type:'moyen',comment:'',selected:false,sent:false,error:'',
+    requestId:'ocr-'+Date.now()+'-'+Math.random().toString(36).slice(2,14)};
+}
+function ocrExtract(texts){
+  const result=[], pools={nd:[],contact:[],port:[]};
+  function add(row){if(!result.some(r=>r.nd===row.nd&&r.contact===row.contact&&r.port===row.port))result.push(ocrMakeRow(row))}
+  texts.forEach((raw,imageIndex)=>{
+    const local={nd:[],contact:[],port:[]}, lines=[];
+    String(raw||'').split(/\r?\n/).forEach(line=>{
+      const ports=ocrPortList(line);
+      const phones=ocrPhoneList(line);
+      const labelsNd=ocrLabeledPhone(line,'nd'), labelsCt=ocrLabeledPhone(line,'contact');
+      const nd=labelsNd.length?labelsNd:phones.filter(n=>n.startsWith('05')&&!labelsCt.includes(n));
+      const contact=labelsCt.length?labelsCt:phones.filter(n=>/^0[67]/.test(n)&&!labelsNd.includes(n));
+      local.nd.push(...nd);local.contact.push(...contact);local.port.push(...ports);
+      // A labelled contact can also be a landline. Other read phone numbers remain choices.
+      pools.nd.push(...nd,...phones);pools.contact.push(...contact,...phones);pools.port.push(...ports);
+      if(nd.length)lines.push({nd,contact,port:ports});
+    });
+    Object.keys(local).forEach(k=>local[k]=ocrUnique(local[k]));
+    // Single ND in this image: unique contact/port can be offered even if written on separate lines.
+    // With multiple NDs, never assign fields from other rows automatically.
+    if(local.nd.length===1){
+      const nd=local.nd[0], line=lines.find(l=>l.nd.includes(nd));
+      add({nd,contact:line&&line.contact.length===1?line.contact[0]:local.contact.length===1?local.contact[0]:'',
+        port:line&&line.port.length===1?line.port[0]:local.port.length===1?local.port[0]:'',source:'Image '+(imageIndex+1)});
+    }else{
+      lines.forEach(line=>line.nd.forEach(nd=>add({nd,
+        contact:line.nd.length===1&&line.contact.length===1?line.contact[0]:'',
+        port:line.nd.length===1&&line.port.length===1?line.port[0]:'',source:'Image '+(imageIndex+1)})));
+    }
+  });
+  Object.keys(pools).forEach(k=>pools[k]=ocrUnique(pools[k]));
+  if(!result.length)result.push(ocrMakeRow());
+  return {rows:result,pools};
+}
+function ocrDisplayTexts(){
+  $('#ocr-texts').innerHTML=O.texts.map((t,i)=>'<label for="ocr-raw-'+i+'">Image '+(i+1)+'</label><textarea rows="5" id="ocr-raw-'+i+'" autocomplete="off" spellcheck="false">'+esc(t)+'</textarea>').join('');
+}
+function ocrApplyTexts(){
+  const extracted=ocrExtract(O.texts);O.rows=extracted.rows;O.pools=extracted.pools;
+  $('#ocr-result').classList.remove('hide');ocrRender();
+  const count=O.rows.filter(r=>r.nd).length;
+  ocrStatus(count?count+' ticket(s) proposé(s). Contrôlez les données avant de les sélectionner.':'Aucun ND identifié avec certitude. Choisissez les valeurs détectées ou corrigez le texte reconnu.');
+}
+function ocrOptions(values){
+  return '<option value="">Choisir une valeur détectée</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+}
+function ocrRender(){
+  const fields=[['nd','ND','12','numeric'],['contact','Contact','12','numeric'],['port','Port / Constitution','100','text']];
+  $('#ocr-rows').innerHTML=O.rows.map((r,i)=>{
+    const disabled=r.sent?' disabled':'';
+    const fieldHtml=fields.map(([k,label,max,mode])=>
+      '<div class="'+(k==='port'?'wide':'')+'"><label for="ocr-'+i+'-'+k+'">'+label+'</label>'+
+      '<input id="ocr-'+i+'-'+k+'" data-field="'+k+'" value="'+esc(r[k])+'" maxlength="'+max+'" inputmode="'+mode+'" autocomplete="off" spellcheck="false"'+disabled+'>'+
+      '<select class="ocr-pick" data-pick="'+k+'" aria-label="Choisir '+label+' du ticket '+(i+1)+'"'+disabled+'>'+ocrOptions(k==='port'?ocrUnique([...O.pools.port,...INDOOR,...OUTDOOR]):O.pools[k])+'</select></div>'
+    ).join('');
+    return '<article class="ocr-ticket" data-ocr-row="'+i+'" data-selected="'+r.selected+'" data-sent="'+r.sent+'">'+
+      '<div class="ocr-ticket-head"><label><input type="checkbox" data-selected '+(r.selected?'checked':'')+disabled+'>'+ (r.sent?'✔ Envoyé':'Sélectionner ce ticket')+'</label><span class="mut">'+esc(r.source)+'</span></div>'+
+      '<div class="ocr-grid">'+fieldHtml+'<div><label for="ocr-'+i+'-type">Type</label><select id="ocr-'+i+'-type" data-field="type"'+disabled+'><option value="moyen"'+(r.type==='moyen'?' selected':'')+'>Moyen</option><option value="urgent"'+(r.type==='urgent'?' selected':'')+'>Urgent</option></select></div>'+
+      '<div class="wide"><label for="ocr-'+i+'-comment">Commentaire IAM</label><textarea id="ocr-'+i+'-comment" data-field="comment" maxlength="1000" rows="2" autocomplete="off"'+disabled+'>'+esc(r.comment)+'</textarea></div></div>'+
+      '<div class="ocr-row-error" role="status">'+esc(r.error)+'</div></article>';
+  }).join('');
+  ocrControls();
+}
+$('#ocr-rows').addEventListener('input',e=>{
+  const t=e.target,el=t.closest('[data-ocr-row]');if(!el||O.running||O.sending)return;
+  const r=O.rows[+el.dataset.ocrRow];if(!r||r.sent)return;
+  if(t.dataset.field){r[t.dataset.field]=t.value;r.error='';el.querySelector('.ocr-row-error').textContent=''}
+});
+$('#ocr-rows').addEventListener('change',e=>{
+  const t=e.target,el=t.closest('[data-ocr-row]');if(!el||O.running||O.sending)return;
+  const r=O.rows[+el.dataset.ocrRow];if(!r||r.sent)return;
+  if(t.matches('input[data-selected]')){r.selected=t.checked;el.dataset.selected=String(r.selected)}
+  else if(t.dataset.pick&&t.value){
+    r[t.dataset.pick]=t.value;el.querySelector('[data-field="'+t.dataset.pick+'"]').value=t.value;
+    t.value='';r.error='';el.querySelector('.ocr-row-error').textContent='';
+  }else if(t.dataset.field)r[t.dataset.field]=t.value;
+  ocrControls();
+});
+$('#ocr-select-all').onclick=()=>{O.rows.forEach(r=>{if(!r.sent)r.selected=true});ocrRender()};
+$('#ocr-select-none').onclick=()=>{O.rows.forEach(r=>r.selected=false);ocrRender()};
+$('#ocr-add').onclick=()=>{O.rows.push(ocrMakeRow());ocrRender();$('#ocr-'+(O.rows.length-1)+'-nd').focus()};
+$('#ocr-reparse').onclick=()=>{
+  if(O.running||O.sending)return;
+  if(O.rows.some(r=>r.sent)){ocrStatus('Certains tickets sont déjà envoyés. Lancez une nouvelle création pour réanalyser le texte.');return}
+  if(ocrHasDraft()&&!confirm('Remplacer les propositions actuelles par les données du texte corrigé ?'))return;
+  O.texts=O.texts.map((_,i)=>$('#ocr-raw-'+i).value);ocrApplyTexts();
+};
+function ocrTimeout(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+$('#ocr-analyze').onclick=async()=>{
+  if(!ocrIam()||O.running||O.sending||!O.files.length)return;
+  if(O.rows.some(r=>r.sent)){ocrStatus('Des tickets sont déjà envoyés. Revenez au menu pour recommencer.');return}
+  if(ocrHasDraft()&&!confirm('Relancer l’analyse et effacer les propositions actuelles ?'))return;
+  ocrClearResults();O.running=true;const run=++O.run,token=S.token,files=[...O.files];ocrControls();
+  const active=()=>O.run===run&&S.token===token&&ocrIam();
+  const progress=$('#ocr-progress');progress.value=0;progress.classList.remove('hide');
+  let worker=null,createPromise=null,index=0,errors=[];
+  try{
+    ocrStatus('Chargement du moteur OCR… (connexion requise au premier chargement)');
+    const lib=await ocrLoadLib();if(!active())return;
+    createPromise=lib.createWorker(['fra','eng'],1,{
+      workerPath:OCR_CDN+'worker.min.js',corePath:OCR_CORE,langPath:OCR_LANG,
+      logger:m=>{
+        if(!active())return;
+        if(m.status==='recognizing text'){progress.value=Math.round((index+Math.max(0,Math.min(1,m.progress||0)))/files.length*100);ocrStatus('Analyse de l’image '+(index+1)+' / '+files.length+' : '+Math.round((m.progress||0)*100)+' %')}
+      }
+    });
+    worker=await ocrTimeout(createPromise,120000,'Le moteur OCR n’a pas pu démarrer.');
+    if(!active())return;
+    // PSM 11 : texte épars, adapté aux captures de tableaux / fiches.
+    await worker.setParameters({tessedit_pageseg_mode:'11',preserve_interword_spaces:'1'});
+    for(index=0;index<files.length;index++){
+      if(!active())return;ocrStatus('Analyse de l’image '+(index+1)+' / '+files.length+'…');
+      try{
+        const ret=await ocrTimeout(worker.recognize(files[index]),90000,'Analyse trop longue.');
+        if(!active())return;O.texts.push(ocrLines(ret.data));
+      }catch(e){
+        if(!active())return;
+        errors.push('Image '+(index+1)+' : '+(e.message||'lecture impossible.'));
+        O.texts.push('');
+        if(String(e.message).includes('trop longue'))break;
+      }
+      progress.value=Math.round((index+1)/files.length*100);
+    }
+    if(!active())return;
+    while(O.texts.length<files.length)O.texts.push('');
+    ocrDisplayTexts();ocrApplyTexts();
+    if(errors.length)ocrStatus($('#ocr-status').textContent+'\n'+errors.join('\n'));
+  }catch(e){
+    if(active()){
+      // Le formulaire reste utilisable même si le moteur n'est pas disponible.
+      O.texts=files.map(()=>'');ocrDisplayTexts();ocrApplyTexts();
+      ocrStatus('Analyse indisponible : '+(e.message||'erreur OCR')+' Vous pouvez saisir les données ou réessayer avec Internet.');
+    }
+  }finally{
+    if(worker){try{await worker.terminate()}catch(e){}}
+    else if(createPromise)createPromise.then(w=>w.terminate()).catch(()=>{});
+    if(active()){O.running=false;progress.classList.add('hide');ocrControls()}
+  }
+};
+function ocrValidate(r){
+  const nd=ocrNormalizePhone(r.nd),contact=ocrNormalizePhone(r.contact),port=ocrNormalizePort(r.port);
+  // Refuser les lettres dans un numéro, au lieu de les supprimer silencieusement.
+  if(!/^[\d +.()-]+$/.test(r.nd)||!/^\d{6,12}$/.test(nd))return 'ND invalide.';
+  if(!/^[\d +.()-]+$/.test(r.contact)||!/^\d{6,12}$/.test(contact))return 'Contact invalide.';
+  if(!/^[A-Z0-9][A-Z0-9_.:-]{0,99}$/.test(port)||!/:\d+-\d+-\d+-\d+$/.test(port))return 'Port complet requis (ex : MHIN-…:1-0-11-10).';
+  if(!['moyen','urgent'].includes(r.type))return 'Type invalide.';
+  if(r.comment.length>1000)return 'Commentaire trop long.';
+  return {nd,contact,port,type:r.type,comment:r.comment.trim(),requestId:r.requestId};
+}
+$('#ocr-send').onclick=async()=>{
+  if(!ocrIam()||O.running||O.sending)return;
+  const chosen=O.rows.filter(r=>r.selected&&!r.sent),entries=[],keys=new Set(O.rows.filter(r=>r.sent).map(r=>[r.nd,r.contact,r.port].join('|')));
+  if(!chosen.length)return;
+  chosen.forEach(r=>{
+    const d=ocrValidate(r);r.error=typeof d==='string'?d:'';
+    if(!r.error){
+      const key=[d.nd,d.contact,d.port].join('|');
+      if(keys.has(key))r.error='Ce ticket est en double dans cette sélection.';
+      else{keys.add(key);entries.push({r,d})}
+    }
+  });
+  if(chosen.some(r=>r.error)){ocrStatus('Corrigez les tickets sélectionnés ou désélectionnez les lignes incomplètes. Aucun ticket n’a été envoyé.');ocrRender();return}
+  if(!confirm('Créer et envoyer '+entries.length+' ticket(s) sélectionné(s) ?'))return;
+  O.sending=true;ocrControls();const token=S.token,run=O.run;
+  const active=()=>token===S.token&&run===O.run&&ocrIam();
+  let successes=0,completed=false;busy++;setSync('busy');
+  try{
+    for(const {r,d} of entries){
+      if(!active())return;
+      ocrStatus('Envoi : '+(successes+1)+' / '+entries.length+'…');
+      try{
+        // Même endpoint que la création normale, avec la même protection requestId.
+        const res=await api({action:'createTicket',ticket:JSON.stringify(d)});
+        if(!active())return;
+        if(!res.success)throw new Error(res.message||'Création impossible.');
+        r.sent=true;r.selected=false;r.error='';r.nd=d.nd;r.contact=d.contact;r.port=d.port;successes++;
+        // Le serveur renvoie le ticket enregistré avec son ID et sa date définitifs.
+        if(res.ticket&&res.ticket.id){const i=S.tickets.findIndex(t=>t.id===res.ticket.id);if(i<0)S.tickets.push(res.ticket);else S.tickets[i]=res.ticket;}
+      }catch(e){
+        if(!active())return;
+        r.error=(e.message||'Erreur de connexion.')+' Vérifiez la connexion puis réessayez.';
+      }
+    }
+    if(active()){
+      completed=successes===entries.length;
+      S.sub='open';lastSnap='';cache();setSync(completed?'ok':'err');
+      if(!completed)ocrStatus(successes+' ticket(s) envoyé(s) sur '+entries.length+'. Les lignes en échec restent sélectionnées : vous pouvez réessayer.');
+    }
+  }finally{
+    busy--;
+    if(active()){
+      O.sending=false;
+      if(completed){
+        // Toutes les lignes sélectionnées ont été enregistrées : retourner directement aux tickets.
+        ['#ov-mode','#ov-manual','#ov-form','#ov-ocr'].forEach(sel=>$(sel).classList.remove('on'));
+        ocrReset();clearSearch();closeMenu();pick=null;S.sub='open';render();window.scrollTo(0,0);
+      }else{ocrRender();render()}
+      sync();
+    }
+  }
+};
+
 // Aperçu de toutes les lignes, sans sélection : un seul envoi de masse.
 let importPreview=null, importBusy=false;
-const importLabels={nd:'ND',contact:'Contact client',port:'Port / Constitution'};
+const importLabels={nd:'ND',contact:'Contact client',port:'Port / Constitution',mes:'Date MES (AA)'};
 function setImportBusy(v){
   importBusy=v;
   $('#i-cancel').disabled=v;$('#i-reload').disabled=v;
@@ -774,16 +1310,17 @@ async function loadImport(){
     if(!r.success)throw new Error(r.message||'Import impossible.');
     importPreview=r;
     const incomplete=r.rows.filter(t=>missingFields(t).length).length;
-    $('#i-summary').textContent=r.rows.length+' nouveau(x) ticket(s) • '+incomplete+' incomplet(s) • '+r.rows.filter(t=>t.repeatFrom).length+' répété(s) • '+r.updates+' à compléter automatiquement • '+r.skipped+' doublon(s) ou ticket(s) déjà enregistré(s).';
+    $('#i-summary').textContent=r.rows.length+' nouveau(x) ticket(s) • '+incomplete+' incomplet(s) • '+r.rows.filter(t=>t.repeatFrom).length+' répété(s) • '+r.rows.filter(t=>t.sna===true).length+' SNA • '+r.updates+' à compléter automatiquement • '+r.skipped+' doublon(s) ou ticket(s) déjà enregistré(s).';
     if(r.missingColumns.length)$('#i-warning').innerHTML='<div class="import-warning">Colonnes absentes de la feuille : '+esc(r.missingColumns.map(k=>importLabels[k]).join(', '))+'. Les informations correspondantes resteront vides.</div>';
     $('#i-rows').innerHTML=r.rows.map((t,i)=>{
       const m=missingFields(t);
       return '<article class="import-row '+(m.length?'incomplete':'')+'" data-import-index="'+i+'">'+
-        '<b>'+esc(t.nd||'ND manquant')+'</b> <span class="mut">· Ligne '+esc(t.row)+'</span>'+(t.repeatFrom?' <span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'')+
-        '<div class="import-data">Contact : '+showField(t.contact)+'<br>Port : '+showField(t.port)+(t.repeatFrom?'<br>Dernier traitement : '+fmt(t.repeatFrom)+' ('+ago(t.repeatFrom)+')':'')+'</div>'+
+        '<b>'+esc(t.nd||'ND manquant')+'</b> <span class="mut">· Ligne '+esc(t.row)+'</span>'+(t.repeatFrom?' <span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'')+snaTag(t)+
+        '<div class="import-data">Contact : '+showField(t.contact)+'<br>Port : '+showField(t.port)+(t.repeatFrom?'<br>Dernier traitement : '+fmt(t.repeatFrom)+' ('+ago(t.repeatFrom)+')':'')+
+        '<br>Date MES : '+(t.mesConflict?'Dates contradictoires':t.mesDate?esc(formatMes(t.mesDate)):'Non renseignée / invalide')+'</div>'+
         (m.length?'<span class="missing-tag">⚠ '+esc(m.join(', '))+' manquant(s)</span>':'')+
         '<label>Type</label><select class="i-type" aria-label="Type du ticket '+(i+1)+'"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>'+
-        '<label>Commentaire IAM</label><textarea class="i-comment" rows="2" autocomplete="off" name="ic'+i+'" data-lpignore="true" aria-label="Commentaire du ticket '+(i+1)+'" placeholder="Facultatif, à saisir manuellement"></textarea></article>';
+        '<label>Commentaire IAM</label><textarea class="i-comment" rows="2" maxlength="1000" autocomplete="off" name="ic'+i+'" data-lpignore="true" aria-label="Commentaire du ticket '+(i+1)+'" placeholder="Facultatif, à saisir manuellement"></textarea></article>';
     }).join('');
     $('#i-send').textContent=r.rows.length?'Créer et envoyer tout':'Compléter les tickets';
   }catch(e){
@@ -805,7 +1342,7 @@ $('#i-send').onclick=async()=>{
     if(token!==S.token)return;
     if(!r.success)throw new Error(r.message||'Import impossible.');
     importPreview=null;$('#i-rows').innerHTML='';$('#i-warning').innerHTML='';$('#i-status').textContent='';
-    $('#i-summary').textContent='Import terminé : '+r.created+' ticket(s) créé(s), dont '+r.incomplete+' incomplet(s). '+r.updated+' ticket(s) complété(s). '+r.skipped+' doublon(s) / déjà enregistré(s).';
+    $('#i-summary').textContent='Import terminé : '+r.created+' ticket(s) créé(s), dont '+r.incomplete+' incomplet(s), '+(r.sna??0)+' SNA. '+r.updated+' ticket(s) complété(s). '+r.skipped+' doublon(s) / déjà enregistré(s).';
     $('#i-send').textContent='Import terminé';S.sub='open';lastSnap='';setSync('ok');
   }catch(e){
     if(token===S.token){$('#i-status').textContent=(e.message||'Erreur de connexion.')+' Rechargez l’aperçu avant de réessayer.';setSync('err',e.message)}
@@ -822,20 +1359,26 @@ $('#f-send').onclick=()=>{
   if(!/^\d{6,12}$/.test(ct)&&!(allowMissing&&!ct))return e.textContent='Contact invalide.';
   if((pre||suf||!allowMissing)&&(!pre||!/^\d+-\d+$/.test(suf)))return e.textContent='Sélectionnez un port et entrez ses 2 derniers chiffres (ex : 11-10), ou laissez les deux champs vides pour un ticket importé.';
   const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim()};
-  $('#ov-form').classList.remove('on');S.sub='open';
+  ['#ov-form','#ov-mode','#ov-manual'].forEach(sel=>$(sel).classList.remove('on'));S.sub='open';
+  if(!editId){clearSearch();closeMenu();pick=null;window.scrollTo(0,0)}
   if(editId){
-    patchTicket(get(editId),{...d,editedAt:Date.now()});
+    const cur=get(editId);cur.editedAt=Date.now();   // affichage local seulement : le serveur génère le vrai editedAt
+    patchTicket(cur,{...d});
   }else{
-    const t={id:'t'+Date.now(),...d,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
+    const requestId='req-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);
+    const t={id:'tmp-'+requestId,...d,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
     S.tickets.push(t);cache();render();
-    send({action:'createTicket',ticket:JSON.stringify({id:t.id,...d,createdAt:t.createdAt})});
+    // ID et date générés par le serveur ; requestId évite un doublon en cas de renvoi.
+    send({action:'createTicket',ticket:JSON.stringify({requestId:requestId,...d})}).then(r=>{
+      if(r&&r.ticket){const i=S.tickets.findIndex(x=>x.id===t.id);if(i>=0)S.tickets[i]=r.ticket;cache();render()}
+    });
   }
 };
 $('#m-ok').onclick=()=>{
   const t=get(resId);if(!t)return;
   $('#ov-res').classList.remove('on');
-  const d={transport:$('#m-tr').value.trim(),pc:$('#m-pc').value.trim(),motif:$('#m-mo').value,resultComment:$('#m-cm').value.trim(),resultAt:Date.now()};
-  if(resMode==='iam')patchTicket(t,{...d,assignedTo:S.user.name,status:'valide',validatedAt:Date.now()});   // clôture directe : l'IAM est le technicien
+  const d={transport:$('#m-tr').value.trim(),pc:$('#m-pc').value.trim(),motif:$('#m-mo').value,resultComment:$('#m-cm').value.trim()};
+  if(resMode==='iam'){t.validatedAt=Date.now();patchTicket(t,{...d,assignedTo:S.user.name,status:'valide'})}   // clôture directe : l'IAM est le technicien ; dates générées par le serveur
   else patchTicket(t,{...d,status:'done'});
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
@@ -859,11 +1402,11 @@ $('#list').addEventListener('click',e=>{
   if(a==='tedit')return openRes(t,true);
   if(a==='pick'){pick=t.id;render();return placeMenu()}
   if(a==='pickx'){pick=null;render();return placeMenu()}
-  if(a==='assign'){pick=null;return patchTicket(t,{assignedTo:el.dataset.n,status:'assigned',transport:'',pc:'',motif:'',resultComment:'',resultAt:''})}
+  if(a==='assign'){pick=null;return patchTicket(t,{assignedTo:el.dataset.n,status:'assigned'})}
   if(a==='iclose')return openRes(t,false,'iam');
-  if(a==='del'){if(confirm('Supprimer définitivement ce ticket ?\nIl sera effacé de toutes les interfaces et du tableau.')){S.tickets=S.tickets.filter(x=>x.id!==t.id);open.delete(t.id);cache();render();send({action:'deleteTicket',id:t.id})}return}
+  if(a==='del'){if(confirm('Supprimer ce ticket de l’application ?\nIl sera archivé et pourra être restauré par l’administrateur.')){S.tickets=S.tickets.filter(x=>x.id!==t.id);open.delete(t.id);cache();render();send({action:'deleteTicket',id:t.id})}return}
   if(a==='recall')return patchTicket(t,{assignedTo:null,status:'new'});
-  if(a==='valid')return patchTicket(t,{status:'valide',validatedAt:Date.now()});
+  if(a==='valid'){t.validatedAt=Date.now();return patchTicket(t,{status:'valide'})}   // validatedAt généré par le serveur
   if(a==='invalid')return patchTicket(t,{status:'rejected'});
 });
 
