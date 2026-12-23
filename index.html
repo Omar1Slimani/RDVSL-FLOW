@@ -289,7 +289,17 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 .ocr-tools .btn{flex:none}
 .ocr-status{white-space:pre-line;overflow-wrap:anywhere;margin:10px 0}
 .ocr-footer{position:sticky;bottom:-14px;background:var(--card);border-top:1px solid var(--bd);padding:10px 0 4px;margin-top:12px}
-@media(max-width:560px){.ocr-grid{grid-template-columns:1fr}.ocr-file img{height:95px}.ocr-footer{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}}
+.ocr-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.ocr-block{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg);min-width:0}
+.ocr-block[data-selected="true"]{border-color:var(--red)}
+.ocr-block-head{display:flex;align-items:center;gap:8px}
+.ocr-block-head input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);flex:none}
+.ocr-block-num{font-weight:700;color:var(--mut);flex:none}
+.ocr-block-head input[type=text]{font-weight:700;padding:7px;min-width:0}
+.ocr-block textarea{margin-top:8px;resize:vertical;width:100%}
+.ocr-block select{margin-top:8px;padding:8px;font-size:.82rem}
+.ocr-block .ocr-del{margin-top:8px}
+@media(max-width:560px){.ocr-blocks{grid-template-columns:1fr}.ocr-grid{grid-template-columns:1fr}.ocr-file img{height:95px}.ocr-footer{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}}
 
 </style>
 </head>
@@ -365,14 +375,14 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 <div class="ov" id="ov-manual"><div class="card" role="dialog" aria-modal="true" aria-labelledby="manual-title">
   <b id="manual-title">Création manuelle</b>
   <button type="button" class="mode-choice" id="mode-normal"><strong>Création normale</strong><span class="mut">Saisir les informations du ticket.</span></button>
-  <button type="button" class="mode-choice" id="mode-image"><strong>Création par image</strong><span class="mut">Analyser 1 ou 2 images et sélectionner les tickets à créer.</span></button>
+  <button type="button" class="mode-choice" id="mode-image"><strong>Création par image</strong><span class="mut">Analyser 1 ou 2 images, choisir chaque information bloc par bloc, puis vérifier dans le formulaire normal.</span></button>
   <div class="row" style="margin-top:14px"><button class="btn sec" id="manual-back">Retour</button></div>
 </div></div>
 
 <!-- OCR local : aucun envoi des images vers Apps Script -->
 <div class="ov" id="ov-ocr"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ocr-title">
   <b id="ocr-title">Création par image</b>
-  <p class="mut">Choisissez une ou deux captures depuis la galerie. Les images sont analysées sur votre appareil ; seuls les tickets que vous validez seront envoyés.</p>
+  <p class="mut">Choisissez une ou deux captures depuis la galerie (par exemple TICKET + PLUS du même ticket). Les images sont analysées sur votre appareil ; toutes les informations détectées seront présentées en blocs à cocher et à corriger, sans envoi automatique.</p>
   <label for="ocr-files">Images (1 ou 2)</label>
   <input id="ocr-files" type="file" accept="image/*" multiple>
   <div id="ocr-file2-box" class="hide"><label for="ocr-file2">Ajouter une deuxième image (facultatif)</label><input id="ocr-file2" type="file" accept="image/*"></div>
@@ -381,15 +391,25 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
   <progress id="ocr-progress" class="ocr-progress hide" max="100" value="0"></progress>
   <div id="ocr-status" class="mut ocr-status" role="status" aria-live="polite"></div>
   <section id="ocr-result" class="ocr-result hide">
-    <b>Tickets détectés</b>
-    <p class="mut">Vérifiez les données, corrigez-les si nécessaire, puis cochez les tickets à envoyer. Les informations non associées restent disponibles dans les listes déroulantes.</p>
-    <div id="ocr-count" class="mut" aria-live="polite"></div>
+    <b>Informations détectées (blocs)</b>
+    <p class="mut">Chaque information de l’image est dans un bloc séparé, quelle que soit la structure de la capture. Cochez les blocs à utiliser, corrigez leur texte si besoin, choisissez où chaque bloc doit aller (ND, Contact, Port, Type ou Commentaire), puis remplissez le formulaire normal pour vérifier avant de créer le ticket. Rien n’est envoyé automatiquement.</p>
+    <div id="ocr-block-count" class="mut" aria-live="polite"></div>
     <div class="ocr-tools">
-      <button type="button" class="btn sec sm" id="ocr-select-all">Tout sélectionner</button>
-      <button type="button" class="btn sec sm" id="ocr-select-none">Tout désélectionner</button>
-      <button type="button" class="btn sec sm" id="ocr-add">+ Ajouter un ticket</button>
+      <button type="button" class="btn sec sm" id="ocr-blocks-all">Tout sélectionner</button>
+      <button type="button" class="btn sec sm" id="ocr-blocks-none">Tout désélectionner</button>
+      <button type="button" class="btn sec sm" id="ocr-block-add">+ Ajouter un bloc</button>
     </div>
-    <div id="ocr-rows"></div>
+    <div id="ocr-blocks" class="ocr-blocks"></div>
+    <details id="ocr-rows-detail">
+      <summary>Ancien mode : tickets proposés automatiquement (ND / Contact / Port)</summary>
+      <div id="ocr-count" class="mut" aria-live="polite"></div>
+      <div class="ocr-tools">
+        <button type="button" class="btn sec sm" id="ocr-select-all">Tout sélectionner</button>
+        <button type="button" class="btn sec sm" id="ocr-select-none">Tout désélectionner</button>
+        <button type="button" class="btn sec sm" id="ocr-add">+ Ajouter un ticket</button>
+      </div>
+      <div id="ocr-rows"></div>
+    </details>
     <details id="ocr-raw-detail">
       <summary>Afficher / corriger le texte reconnu</summary>
       <div id="ocr-texts"></div>
@@ -397,6 +417,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
     </details>
   </section>
   <div class="ocr-footer">
+    <button type="button" class="btn red" id="ocr-apply" style="width:100%;margin-bottom:8px" disabled>Remplir le formulaire normal avec les blocs cochés (0)</button>
     <div class="row">
       <button type="button" class="btn sec" id="ocr-back">Retour</button>
       <button type="button" class="btn red" id="ocr-send" disabled>Créer les tickets sélectionnés (0)</button>
@@ -458,13 +479,19 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
   <div class="row" style="margin-top:16px"><button class="btn sec" id="cp-cancel" type="button">Annuler</button><button class="btn red" id="cp-save" type="button">Modifier</button></div>
 </div></div>
 
+<script src="cordova.js"></script>
 <script>
 //  Collez ici l'URL de votre déploiement Apps Script existant (elle doit finir par /exec).
-const API_URL = "https://script.google.com/macros/s/AKfycbxhCSd8-m-xGx8aEjQNIdCRpy0SdxY59aijE1LpwgWPU4__ZxhUR9tlkzANXudG_TSIxg/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwhGNyACY4PYwK0_Yn38jUFP9RpqKFxVX23LYXY7GhKNEKT7bOxlgWQ9YKQecWhOaQ9WQ/exec";
 //  ===== VOTRE LOGO : collez ici le lien de l'image (https://...) ou une image en base64 (data:image/png;base64,...) =====
 //  Laissez vide ("") pour garder l'icône par défaut.
 const LOGO = "logo.png";
-const POLL_MS = 10000;   // synchronisation automatique toutes les 10 s
+const POLL_MS = 10000;
+// OneSignal (notifications push Android uniquement). Cet App ID est
+// PUBLIC : il identifie l'application FLOW chez OneSignal, il ne permet
+// pas d'envoyer des notifications. La clé secrète d'envoi reste
+// uniquement dans Apps Script (Propriétés du script), jamais ici.
+const ONESIGNAL_APP_ID = "34e7a907-601c-4d6f-aa7b-1f82435ee465";   // synchronisation automatique toutes les 10 s
 
 const INDOOR=`MHIN-TA-KSAR-KEBIR-1-1:1-0-11-10
 MHIN-TA-KSAR-KEBIR-2-1:1-0-16-36
@@ -501,6 +528,77 @@ const open=new Set();let menuId=null,pick=null,editId=null,resId=null,resMode='t
 S.token=load('dk_token','');S.user=load('dk_user',null);
 if(S.token&&S.user){S.tickets=load('dk_tickets',[]);S.techs=load('dk_techs',[])}else{S.token='';S.user=null}
 const cache=()=>{save('dk_tickets',S.tickets);save('dk_techs',S.techs)};
+/* ===================== Notifications push OneSignal (Android) =====================
+   Actif uniquement dans l'application Cordova Android avec le plugin
+   onesignal-cordova-plugin. Sur le web et iPhone, tout ce bloc est
+   inactif et l'application fonctionne comme avant (synchronisation).
+   Le téléphone est lié au compte par le pushId secret renvoyé par le
+   serveur après une connexion réussie (jamais le nom ni le login).
+   La déconnexion explicite délie le téléphone ; une session expirée
+   garde le lien, pour recevoir l'avis puis se reconnecter. */
+let pushInitDone=false,pushPendingId='',pushPendingAsk=false;
+function pushPlugin(){
+  try{
+    if(window.plugins&&window.plugins.OneSignal)return window.plugins.OneSignal;
+    if(window.OneSignal&&typeof window.OneSignal.initialize==='function')return window.OneSignal;
+  }catch(e){}
+  return null;
+}
+function isAndroidCordova(){
+  try{
+    if(!window.cordova)return false;
+    if(window.cordova.platformId)return window.cordova.platformId==='android';
+    return /Android/i.test(navigator.userAgent||'');
+  }catch(e){return false}
+}
+function initPush(){
+  if(pushInitDone||!isAndroidCordova())return;
+  const OS=pushPlugin();
+  if(!OS||typeof OS.initialize!=='function')return;   // plugin absent : on ne casse rien
+  try{
+    OS.initialize(ONESIGNAL_APP_ID);
+    pushInitDone=true;
+    if(OS.Notifications&&typeof OS.Notifications.addEventListener==='function'){
+      OS.Notifications.addEventListener('click',()=>{try{sync()}catch(e){}});
+    }
+    // Session restaurée ou connexion déjà faite avant deviceready :
+    // on (re)lie le téléphone au compte à chaque démarrage.
+    const id=pushPendingId||(S.user&&S.user.pushId)||'';
+    if(id)pushLogin(id,pushPendingAsk);
+    pushPendingId='';pushPendingAsk=false;
+  }catch(e){console.error('OneSignal init',e)}
+}
+function pushLogin(pushId,askPermission){
+  if(!pushId)return;
+  if(!pushInitDone){pushPendingId=pushId;pushPendingAsk=!!askPermission;initPush();return}
+  const OS=pushPlugin();if(!OS)return;
+  try{if(typeof OS.login==='function')OS.login(pushId)}catch(e){console.error('OneSignal login',e)}
+  if(askPermission)maybeAskPushPermission();
+}
+function pushLogout(){
+  const OS=pushPlugin();
+  if(!pushInitDone||!OS)return;
+  try{if(typeof OS.logout==='function')OS.logout()}catch(e){console.error('OneSignal logout',e)}
+  pushPendingId='';pushPendingAsk=false;
+}
+// Explication avant la demande officielle Android, une seule fois par
+// appareil : refuser deux fois la demande Android la bloque pour de bon.
+async function maybeAskPushPermission(){
+  const OS=pushPlugin();
+  if(!pushInitDone||!OS||!OS.Notifications)return;
+  try{
+    if(typeof OS.Notifications.getPermission==='function'&&await OS.Notifications.getPermission())return;
+    let asked=false;
+    try{asked=localStorage.getItem('dk_push_asked')==='1'}catch(e){}
+    if(asked)return;
+    const ok=confirm("Activer les notifications ?\n\nVous serez prévenu sur ce téléphone même quand l'application est fermée (nouveau ticket, assignation, rejet, ticket terminé selon votre rôle). Aucune information client ne s'affiche dans la notification.");
+    try{localStorage.setItem('dk_push_asked','1')}catch(e){}
+    if(!ok)return;
+    if(typeof OS.Notifications.requestPermission==='function')await OS.Notifications.requestPermission(false);
+  }catch(e){console.error('OneSignal permission',e)}
+}
+document.addEventListener('deviceready',initPush,false);
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const REPEAT_LABEL='RÉPÉTÉ';   // texte affiché pour un ND déjà traité il y a moins de 2 semaines
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/86400000);return d<=0?"aujourd'hui":d===1?'hier':'il y a '+d+' jours'};
@@ -535,6 +633,9 @@ async function sync(){
     const r=await api({action:'getAll'});
     if(!r.success)throw new Error(r.message);
     if(busy||!S.token)return;
+    if(r.me&&r.me.pushId&&S.user&&S.user.pushId!==r.me.pushId){
+      S.user.pushId=r.me.pushId;save('dk_user',S.user);pushLogin(r.me.pushId,false);
+    }
     const snap=JSON.stringify([r.tickets,r.techs]);
     if(snap!==lastSnap){
       lastSnap=snap;S.tickets=r.tickets;S.techs=r.techs||[];
@@ -643,13 +744,15 @@ function showLogin(msg){
 }
 function startSession(r){
   clearSession();
-  S.token=r.token;S.user={name:r.name,role:r.role};
+  S.token=r.token;S.user={name:r.name,role:r.role,pushId:r.pushId||''};
   save('dk_token',S.token);save('dk_user',S.user);
   $('#ov-login').classList.remove('on');
   S.sub='open';render();sync();
+  pushLogin(S.user.pushId,true);   // Android : lie le téléphone au compte
 }
 $('#logout').onclick=async()=>{
   if(!confirm('Se déconnecter ?'))return;
+  pushLogout();   // Android : ce téléphone ne recevra plus les avis de ce compte
   try{await api({action:'logout'})}catch(e){/* même si le réseau échoue, on efface la session locale */}
   finally{showLogin()}
 };
@@ -961,15 +1064,15 @@ $('#mode-auto').onclick=()=>{$('#ov-mode').classList.remove('on');$('#ov-import'
 const OCR_CDN='https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/';
 const OCR_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0';
 const OCR_LANG='https://tessdata.projectnaptha.com/4.0.0';
-const O={files:[],urls:[],texts:[],rows:[],pools:{nd:[],contact:[],port:[]},running:false,sending:false,run:0};
+const O={files:[],urls:[],texts:[],rows:[],blocks:[],pools:{nd:[],contact:[],port:[]},running:false,sending:false,run:0};
 let ocrLibPromise=null;
 const ocrUnique=a=>[...new Set(a.filter(Boolean))];
 const ocrIam=()=>!!(S.user&&S.user.role==='iam'&&S.token);
 function ocrStatus(msg){$('#ocr-status').textContent=msg||''}
 function ocrRevoke(){O.urls.forEach(u=>URL.revokeObjectURL(u));O.urls=[]}
 function ocrReset(){
-  O.run++;ocrRevoke();O.files=[];O.texts=[];O.rows=[];O.pools={nd:[],contact:[],port:[]};O.running=false;O.sending=false;
-  $('#ocr-files').value='';$('#ocr-file2').value='';$('#ocr-previews').innerHTML='';$('#ocr-texts').innerHTML='';$('#ocr-rows').innerHTML='';
+  O.run++;ocrRevoke();O.files=[];O.texts=[];O.rows=[];O.blocks=[];O.pools={nd:[],contact:[],port:[]};O.running=false;O.sending=false;
+  $('#ocr-files').value='';$('#ocr-file2').value='';$('#ocr-previews').innerHTML='';$('#ocr-texts').innerHTML='';$('#ocr-rows').innerHTML='';$('#ocr-blocks').innerHTML='';
   $('#ocr-result').classList.add('hide');$('#ocr-progress').classList.add('hide');$('#ocr-progress').value=0;$('#ocr-raw-detail').open=false;
   ocrStatus('');ocrControls();
 }
@@ -979,21 +1082,25 @@ function ocrControls(){
   $('#ocr-count').textContent=O.rows.length+' ticket(s) proposé(s) • '+count+' sélectionné(s) • '+O.rows.filter(r=>r.sent).length+' envoyé(s)';
   $('#ocr-send').textContent='Créer les tickets sélectionnés ('+count+')';
   $('#ocr-send').disabled=locked||!count;
+  const bcount=O.blocks.filter(b=>b.selected&&b.mapping!=='ignore').length;
+  $('#ocr-block-count').textContent=O.blocks.length+' bloc(s) détecté(s) • '+O.blocks.filter(b=>b.selected).length+' coché(s) • '+bcount+' à appliquer au formulaire';
+  $('#ocr-apply').textContent='Remplir le formulaire normal avec les blocs cochés ('+bcount+')';
+  $('#ocr-apply').disabled=locked||!bcount;
   $('#ocr-files').disabled=locked;$('#ocr-file2').disabled=locked;
   $('#ocr-file2-box').classList.toggle('hide',O.files.length!==1);
   $('#ocr-analyze').disabled=locked||!O.files.length;
   $('#ocr-back').disabled=locked;
-  ['#ocr-select-all','#ocr-select-none','#ocr-add','#ocr-reparse'].forEach(s=>$(s).disabled=locked);
-  document.querySelectorAll('#ocr-rows input,#ocr-rows select,#ocr-rows textarea,#ocr-texts textarea').forEach(e=>{
+  ['#ocr-select-all','#ocr-select-none','#ocr-add','#ocr-reparse','#ocr-blocks-all','#ocr-blocks-none','#ocr-block-add'].forEach(s=>$(s).disabled=locked);
+  document.querySelectorAll('#ocr-rows input,#ocr-rows select,#ocr-rows textarea,#ocr-blocks input,#ocr-blocks select,#ocr-blocks textarea,#ocr-blocks button,#ocr-texts textarea').forEach(e=>{
     const row=e.closest('[data-ocr-row]');
     e.disabled=locked||!!(row&&O.rows[+row.dataset.ocrRow]&&O.rows[+row.dataset.ocrRow].sent);
   });
 }
 function ocrClearResults(){
-  O.texts=[];O.rows=[];O.pools={nd:[],contact:[],port:[]};
-  $('#ocr-result').classList.add('hide');$('#ocr-rows').innerHTML='';$('#ocr-texts').innerHTML='';ocrControls();
+  O.texts=[];O.rows=[];O.blocks=[];O.pools={nd:[],contact:[],port:[]};
+  $('#ocr-result').classList.add('hide');$('#ocr-rows').innerHTML='';$('#ocr-blocks').innerHTML='';$('#ocr-texts').innerHTML='';ocrControls();
 }
-function ocrHasDraft(){return O.rows.some(r=>!r.sent)}
+function ocrHasDraft(){return O.rows.some(r=>!r.sent)||O.blocks.length>0}
 $('#mode-normal').onclick=()=>{if(!ocrIam())return;$('#ov-manual').classList.remove('on');openForm(null)};
 $('#manual-back').onclick=()=>{$('#ov-manual').classList.remove('on');if(ocrIam())$('#ov-mode').classList.add('on')};
 $('#mode-image').onclick=()=>{
@@ -1121,14 +1228,161 @@ function ocrExtract(texts){
   if(!result.length)result.push(ocrMakeRow());
   return {rows:result,pools};
 }
+
+// ===== Blocs génériques : chaque information de l'image devient un bloc =====
+// Aucune structure d'image n'est supposée : libellés connus, libellés inconnus
+// (NOM_LIBELLE, « Libellé : valeur », libellé seul sur une ligne) et valeurs
+// sur plusieurs lignes sont tous conservés, dans l'ordre de lecture.
+// OCR-BLOCKS-START (fonctions pures, testables hors navigateur)
+const OCR_KNOWN_LABELS=['Référence','Opération','Date','ND / Login','ND','Login','Intitulé client','Catégorie client','Adresse d’intervention','Adresse','Contact client','Contact','Service réclamé','Constitution','Répartiteur','Switch port','Zone réseau','Plan Tarifaire','Dernière signalisation','Débit','TYPE_DEGROUPAGE','CATEGORIE_MOTIF','PRENOM','NOM','CATEGORIE_DE_PROB','COMMENTAIRE_ERPT','NATURE_PANNE','ACTIONS_ENTREPRISES','Type','Priorité','Port','Motif','Commentaire','Téléphone','Mobile','GSM','Statut','État','Détails OT','OT','Ticket','Description','Observation','Remarque','Technicien','Secteur','Ville','Quartier','Rue','Numéro','Code','Login ADSL','Débit descendant','Débit montant','Atténuation','Marge','Synchronisation','Équipement','Routeur','Modem'];
+const OCR_NOISE=/^(wimtech(\s*mobile)?|maroc\s*telecom|ticket|plus|ticket\s+plus|appeler.*|joindre\s*pi[eè]ce.*|fiche\s*sav.*|relever|analyse|\d{1,2}:\d{2}.*|.*\b\d{1,3}\s*%.*)$/i;
+function ocrNormLabel(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+const OCR_LABEL_SET=new Set(OCR_KNOWN_LABELS.map(ocrNormLabel));
+function ocrIsLabelLine(line){
+  const s=line.trim();if(!s||s.length>60)return false;
+  if(OCR_LABEL_SET.has(ocrNormLabel(s)))return true;
+  if(/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(s))return true;              // NOM_LIBELLE inconnu
+  if(/^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’ /-]{1,45}:$/.test(s))return true;        // « Libellé : » seul
+  return false;
+}
+function ocrSplitInline(line){
+  // « Libellé : valeur » sur une ligne, seulement si le libellé est connu ou en NOM_LIBELLE,
+  // pour ne pas couper « Transport : 14.3-…, Port : 28 » qui est une valeur complète.
+  const m=line.match(/^([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'’ /_-]{1,45}?)\s*[:=]\s+(.+)$/);
+  if(!m)return null;
+  const lab=m[1].trim();
+  if(OCR_LABEL_SET.has(ocrNormLabel(lab))||/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(lab))return{label:lab,value:m[2].trim()};
+  // Libellé inconnu « Champ Mystère : valeur » : casse titre et un seul « : » dans la ligne.
+  if(!m[2].includes(':')&&lab.split(' ').length<=4&&lab.split(' ').every(w=>/^[A-ZÀ-Ÿ][a-zà-ÿ'’-]*$/.test(w)))return{label:lab,value:m[2].trim()};
+  return null;
+}
+function ocrBlockMapping(label,value){
+  const l=ocrNormLabel(label),v=String(value||'');
+  if(/^(nd|nd login|login|numero de ligne|numero de designation)$/.test(l))return{map:'nd',sel:true};
+  if((/contact|telephone|mobile|gsm/.test(l)||l==='commentaire erpt')&&ocrPhoneList(v).length)return{map:'contact',sel:true};
+  if(/^(port|switch port)$/.test(l)&&ocrPortList(v).length)return{map:'port',sel:true};
+  if(/^(type|priorite|urgence)$/.test(l))return{map:'type',sel:true};
+  if(/service reclame|categorie motif|nature panne|categorie de prob|commentaire|description|observation|remarque|motif/.test(l))return{map:'comment',sel:true};
+  if(/constitution|switch port|repartiteur|zone reseau|adresse|intitule client|nom|prenom|type degroupage|actions entreprises/.test(l))return{map:'comment',sel:false};
+  return{map:'ignore',sel:false};
+}
+function ocrParseBlocks(texts){
+  const blocks=[];
+  (texts||[]).forEach((raw,imageIndex)=>{
+    let cur=null;
+    const push=()=>{if(cur&&(cur.label||cur.value.trim())){const m=ocrBlockMapping(cur.label,cur.value);blocks.push({label:cur.label||'Information',value:cur.value.trim(),image:imageIndex+1,selected:m.sel,mapping:m.map})}cur=null};
+    String(raw||'').split(/\r?\n/).forEach(rawLine=>{
+      let line=rawLine.replace(/\s*\|\s*/g,' ').trim();
+      if(!line||OCR_NOISE.test(line))return;
+      const ot=line.match(/^D[ée]tails\s+OT\s*N[°º]?\s*[: ]?\s*(\d+)$/i);
+      if(ot){push();cur={label:'Détails OT N°',value:ot[1]};push();return}
+      const inline=ocrSplitInline(line);
+      if(inline){push();cur={label:inline.label,value:inline.value};return}
+      if(ocrIsLabelLine(line)){push();cur={label:line.replace(/:$/,''),value:''};return}
+      // Libellé inconnu seul sur une ligne : texte court sans chiffre, bloc précédent déjà rempli,
+      // et ligne suivante... on ne peut pas la connaître ici : on exige un libellé « propre »
+      // (mots en casse titre ou majuscules) pour ne pas avaler les valeurs.
+      if(cur&&cur.value.trim()&&/^[A-ZÀ-Ÿ][A-Za-zÀ-ÿ'’-]*( [A-ZÀ-Ÿa-zà-ÿ][A-Za-zÀ-ÿ'’-]*)*$/.test(line)&&line.length<=40&&!/^(null|residentiel|professionnel|virtuel|dga|urgent|moyen)$/i.test(line)&&line.split(' ').length<=4&&/[a-zà-ÿ]/.test(line.slice(1))){
+        // Ambigu : seulement si la ligne ressemble à un libellé français (pas une valeur en majuscules).
+        const words=line.split(' ');
+        if(words.every(w=>/^[A-ZÀ-Ÿ][a-zà-ÿ'’-]*$/.test(w)||/^(de|du|des|d’|d')$/i.test(w))&&words.length>=2){push();cur={label:line,value:''};return}
+      }
+      if(!cur)cur={label:'',value:line};
+      else cur.value=cur.value?cur.value+'\n'+line:line;
+    });
+    push();
+  });
+  // Deux images du même ticket répètent souvent le ND : garder les blocs, l'utilisateur décoche.
+  return blocks;
+}
+function ocrBlocksToForm(blocks){
+  // Retourne {nd,contact,port,type,comment,warnings[]} ou {error} si doublon incompatible.
+  const chosen=(blocks||[]).filter(b=>b.selected&&b.mapping!=='ignore'&&String(b.value||'').trim());
+  const out={nd:'',contact:'',port:'',type:'moyen',comment:'',warnings:[]};
+  const singles={nd:[],contact:[],port:[]},comments=[];
+  chosen.forEach(b=>{
+    const v=String(b.value).trim();
+    if(b.mapping==='nd'||b.mapping==='contact'){
+      const phones=ocrPhoneList(v);
+      singles[b.mapping].push(phones.length?phones[0]:ocrNormalizePhone(v));
+    }else if(b.mapping==='port'){
+      const ports=ocrPortList(v);
+      if(ports.length)singles.port.push(ports[0]);
+      else{comments.push(b.label+' : '+v.replace(/\n/g,' '));out.warnings.push('Le bloc « '+b.label+' » n’est pas un port au format du formulaire : il a été mis dans le commentaire.')}
+    }else if(b.mapping==='type'){
+      out.type=/urgent/i.test(v)?'urgent':'moyen';
+    }else if(b.mapping==='comment'){
+      comments.push(b.label+' : '+v.replace(/\n/g,' '));
+    }
+  });
+  for(const k of['nd','contact','port']){
+    const uniq=ocrUnique(singles[k]);
+    if(uniq.length>1)return{error:'Plusieurs valeurs différentes pour '+(k==='nd'?'le ND':k==='contact'?'le Contact':'le Port')+' : '+uniq.join(' / ')+'. Décochez ou corrigez les blocs en trop.'};
+    out[k]=uniq[0]||'';
+  }
+  out.comment=comments.join('\n');
+  if(out.comment.length>1000){out.comment=out.comment.slice(0,1000);out.warnings.push('Commentaire tronqué à 1000 caractères (limite du formulaire).')}
+  return out;
+}
+// OCR-BLOCKS-END
+function ocrRenderBlocks(){
+  const maps=[['ignore','Ne pas utiliser'],['nd','ND'],['contact','Contact'],['port','Port'],['type','Type (moyen/urgent)'],['comment','Commentaire']];
+  $('#ocr-blocks').innerHTML=O.blocks.map((b,i)=>
+    '<article class="ocr-block" data-ocr-block="'+i+'" data-selected="'+b.selected+'">'+
+    '<div class="ocr-block-head"><input type="checkbox" data-block-selected '+(b.selected?'checked':'')+' aria-label="Utiliser le bloc '+(i+1)+'">'+
+    '<span class="ocr-block-num">'+(i+1)+'</span>'+
+    '<input type="text" data-block-label value="'+esc(b.label)+'" maxlength="80" autocomplete="off" spellcheck="false" aria-label="Libellé du bloc '+(i+1)+'"></div>'+
+    '<textarea data-block-value rows="2" maxlength="1000" autocomplete="off" spellcheck="false" aria-label="Valeur du bloc '+(i+1)+'">'+esc(b.value)+'</textarea>'+
+    '<label>Mettre dans</label><select data-block-mapping aria-label="Destination du bloc '+(i+1)+'">'+
+    maps.map(([v,t])=>'<option value="'+v+'"'+(b.mapping===v?' selected':'')+'>'+t+'</option>').join('')+'</select>'+
+    '<div class="mut" style="margin-top:6px">Image '+b.image+'</div>'+
+    '<button type="button" class="btn sec sm ocr-del" data-block-delete>Supprimer ce bloc</button></article>'
+  ).join('')||'<p class="mut">Aucun bloc. Ajoutez-en un manuellement ou corrigez le texte reconnu.</p>';
+  ocrControls();
+}
+$('#ocr-blocks').addEventListener('input',e=>{
+  const el=e.target.closest('[data-ocr-block]');if(!el||O.running||O.sending)return;
+  const b=O.blocks[+el.dataset.ocrBlock];if(!b)return;
+  if(e.target.matches('[data-block-label]'))b.label=e.target.value;
+  if(e.target.matches('[data-block-value]'))b.value=e.target.value;
+});
+$('#ocr-blocks').addEventListener('change',e=>{
+  const el=e.target.closest('[data-ocr-block]');if(!el||O.running||O.sending)return;
+  const b=O.blocks[+el.dataset.ocrBlock];if(!b)return;
+  if(e.target.matches('[data-block-selected]')){b.selected=e.target.checked;el.dataset.selected=String(b.selected)}
+  if(e.target.matches('[data-block-mapping]')){b.mapping=e.target.value;if(b.mapping!=='ignore')b.selected=true;el.dataset.selected=String(b.selected);el.querySelector('[data-block-selected]').checked=b.selected}
+  ocrControls();
+});
+$('#ocr-blocks').addEventListener('click',e=>{
+  if(!e.target.matches('[data-block-delete]')||O.running||O.sending)return;
+  const el=e.target.closest('[data-ocr-block]');O.blocks.splice(+el.dataset.ocrBlock,1);ocrRenderBlocks();
+});
+$('#ocr-blocks-all').onclick=()=>{O.blocks.forEach(b=>b.selected=true);ocrRenderBlocks()};
+$('#ocr-blocks-none').onclick=()=>{O.blocks.forEach(b=>b.selected=false);ocrRenderBlocks()};
+$('#ocr-block-add').onclick=()=>{O.blocks.push({label:'Information',value:'',image:1,selected:true,mapping:'comment'});ocrRenderBlocks();const els=document.querySelectorAll('[data-block-value]');if(els.length)els[els.length-1].focus()};
+$('#ocr-apply').onclick=()=>{
+  if(!ocrIam()||O.running||O.sending)return;
+  const r=ocrBlocksToForm(O.blocks);
+  if(r.error){ocrStatus(r.error);return}
+  openForm(null);
+  $('#f-nd').value=r.nd;$('#f-ct').value=r.contact;$('#f-type').value=r.type;$('#f-cm').value=r.comment;
+  const m=r.port?r.port.match(/^(.*?)(\d+-\d+)$/):null;
+  if(m){
+    if(![...$('#f-port').options].some(o=>o.value===m[1])){const extra=document.createElement('option');extra.value=m[1];extra.textContent=m[1];$('#f-port').append(extra)}
+    $('#f-port').value=m[1];$('#f-suf').value=m[2];
+  }else{$('#f-port').value='';$('#f-suf').value=''}
+  // Le formulaire normal reste au-dessus ; l'écran des blocs reste derrière si on annule.
+  $('#f-err').textContent=r.warnings.join(' ')+(r.warnings.length?' ':'')+'Vérifiez chaque champ, complétez ce qui manque, puis créez le ticket normalement.';
+  $('#f-nd').focus();
+};
 function ocrDisplayTexts(){
   $('#ocr-texts').innerHTML=O.texts.map((t,i)=>'<label for="ocr-raw-'+i+'">Image '+(i+1)+'</label><textarea rows="5" id="ocr-raw-'+i+'" autocomplete="off" spellcheck="false">'+esc(t)+'</textarea>').join('');
 }
 function ocrApplyTexts(){
   const extracted=ocrExtract(O.texts);O.rows=extracted.rows;O.pools=extracted.pools;
-  $('#ocr-result').classList.remove('hide');ocrRender();
-  const count=O.rows.filter(r=>r.nd).length;
-  ocrStatus(count?count+' ticket(s) proposé(s). Contrôlez les données avant de les sélectionner.':'Aucun ND identifié avec certitude. Choisissez les valeurs détectées ou corrigez le texte reconnu.');
+  O.blocks=ocrParseBlocks(O.texts);
+  $('#ocr-result').classList.remove('hide');ocrRenderBlocks();ocrRender();
+  ocrStatus(O.blocks.length?O.blocks.length+' bloc(s) d’information détecté(s). Cochez ceux à utiliser, corrigez leur texte, puis remplissez le formulaire normal.':'Aucune information détectée. Corrigez le texte reconnu ou ajoutez un bloc manuellement.');
 }
 function ocrOptions(values){
   return '<option value="">Choisir une valeur détectée</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
@@ -1359,7 +1613,7 @@ $('#f-send').onclick=()=>{
   if(!/^\d{6,12}$/.test(ct)&&!(allowMissing&&!ct))return e.textContent='Contact invalide.';
   if((pre||suf||!allowMissing)&&(!pre||!/^\d+-\d+$/.test(suf)))return e.textContent='Sélectionnez un port et entrez ses 2 derniers chiffres (ex : 11-10), ou laissez les deux champs vides pour un ticket importé.';
   const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim()};
-  ['#ov-form','#ov-mode','#ov-manual'].forEach(sel=>$(sel).classList.remove('on'));S.sub='open';
+  ['#ov-form','#ov-mode','#ov-manual','#ov-ocr'].forEach(sel=>$(sel).classList.remove('on'));if(!editId)ocrReset();S.sub='open';
   if(!editId){clearSearch();closeMenu();pick=null;window.scrollTo(0,0)}
   if(editId){
     const cur=get(editId);cur.editedAt=Date.now();   // affichage local seulement : le serveur génère le vrai editedAt
