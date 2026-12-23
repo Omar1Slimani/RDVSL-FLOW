@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--red:#e2001a;--bg:#050505;--card:#111113;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#2a2a2e;--bd:#242428;--ok:#15a34a}
 *{box-sizing:border-box}
@@ -381,7 +381,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 
 <!-- OCR local : aucun envoi des images vers Apps Script -->
 <div class="ov" id="ov-ocr"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ocr-title">
-  <b id="ocr-title">Création par image</b>
+  <b id="ocr-title">Création par image (v3)</b>
   <p class="mut">Choisissez une ou deux captures depuis la galerie (par exemple TICKET + PLUS du même ticket). Les images sont analysées sur votre appareil ; toutes les informations détectées seront présentées en blocs à cocher et à corriger, sans envoi automatique.</p>
   <label for="ocr-files">Images (1 ou 2)</label>
   <input id="ocr-files" type="file" accept="image/*" multiple>
@@ -482,7 +482,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 <script src="cordova.js"></script>
 <script>
 //  Collez ici l'URL de votre déploiement Apps Script existant (elle doit finir par /exec).
-const API_URL = "https://script.google.com/macros/s/AKfycbwhGNyACY4PYwK0_Yn38jUFP9RpqKFxVX23LYXY7GhKNEKT7bOxlgWQ9YKQecWhOaQ9WQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxhCSd8-m-xGx8aEjQNIdCRpy0SdxY59aijE1LpwgWPU4__ZxhUR9tlkzANXudG_TSIxg/exec";
 //  ===== VOTRE LOGO : collez ici le lien de l'image (https://...) ou une image en base64 (data:image/png;base64,...) =====
 //  Laissez vide ("") pour garder l'icône par défaut.
 const LOGO = "logo.png";
@@ -1064,6 +1064,11 @@ $('#mode-auto').onclick=()=>{$('#ov-mode').classList.remove('on');$('#ov-import'
 const OCR_CDN='https://cdn.jsdelivr.net/npm/tesseract.js@5.0.0/dist/';
 const OCR_CORE='https://cdn.jsdelivr.net/npm/tesseract.js-core@5.0.0';
 const OCR_LANG='https://tessdata.projectnaptha.com/4.0.0';
+// OCR local (Cordova) : dossier ocr/ à côté de index.html dans www/.
+// Chemin absolu calculé depuis la page, car le Worker résout les chemins
+// relatifs par rapport à son propre fichier, pas par rapport à la page.
+const OCR_LOCAL_BASE=(()=>{try{return new URL('ocr/',location.href).href}catch(e){return 'ocr/'}})();
+let ocrUseLocal=false;
 const O={files:[],urls:[],texts:[],rows:[],blocks:[],pools:{nd:[],contact:[],port:[]},running:false,sending:false,run:0};
 let ocrLibPromise=null;
 const ocrUnique=a=>[...new Set(a.filter(Boolean))];
@@ -1135,17 +1140,26 @@ function ocrChooseFiles(e,append){
 }
 $('#ocr-files').onchange=e=>ocrChooseFiles(e,false);
 $('#ocr-file2').onchange=e=>ocrChooseFiles(e,true);
+function ocrLoadScript(src){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src=src;script.async=true;
+    let timer=setTimeout(()=>fail(new Error('Téléchargement OCR trop long.')),30000);
+    function fail(e){clearTimeout(timer);script.remove();reject(e)}
+    script.onload=()=>{clearTimeout(timer);if(window.Tesseract)resolve(window.Tesseract);else fail(new Error('Moteur OCR indisponible.'))};
+    script.onerror=()=>fail(new Error('Moteur OCR inaccessible : '+src));
+    document.head.append(script);
+  });
+}
 function ocrLoadLib(){
   if(window.Tesseract)return Promise.resolve(window.Tesseract);
   if(ocrLibPromise)return ocrLibPromise;
-  ocrLibPromise=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src=OCR_CDN+'tesseract.min.js';script.async=true;
-    let timer=setTimeout(()=>fail('Téléchargement OCR trop long.'),30000);
-    function fail(msg){clearTimeout(timer);script.remove();ocrLibPromise=null;reject(new Error(msg))}
-    script.onload=()=>{clearTimeout(timer);if(window.Tesseract)resolve(window.Tesseract);else fail('Moteur OCR indisponible.')};
-    script.onerror=()=>fail('Moteur OCR inaccessible. Vérifiez la connexion Internet.');
-    document.head.append(script);
-  });
+  // D'abord les fichiers locaux (obligatoire dans Cordova, où le Worker et
+  // le noyau WASM chargés depuis un CDN échouent) ; repli CDN pour le web
+  // si le dossier ocr/ n'est pas présent à côté de la page.
+  ocrLibPromise=ocrLoadScript(OCR_LOCAL_BASE+'tesseract.min.js')
+    .then(lib=>{ocrUseLocal=true;return lib})
+    .catch(()=>ocrLoadScript(OCR_CDN+'tesseract.min.js'))
+    .catch(e=>{ocrLibPromise=null;throw new Error('Moteur OCR inaccessible. Vérifiez le dossier ocr/ ou la connexion Internet. ('+(e.message||e)+')')});
   return ocrLibPromise;
 }
 // Aligne les mots détectés par leur position verticale. Utile pour les captures de tableaux
@@ -1429,6 +1443,40 @@ $('#ocr-reparse').onclick=()=>{
   O.texts=O.texts.map((_,i)=>$('#ocr-raw-'+i).value);ocrApplyTexts();
 };
 function ocrTimeout(p,ms,message){let timer;return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer))}
+// Convertit la photo en data URL avant l'OCR : Tesseract n'a alors plus besoin de
+// FileReader (souvent remplacé par les plugins Cordova), et l'image est réduite
+// pour ne pas saturer la mémoire du téléphone.
+function ocrPrepareImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      try{
+        const scale=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight));
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.round(img.naturalWidth*scale);canvas.height=Math.round(img.naturalHeight*scale);
+        const ctx=canvas.getContext('2d');
+        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        resolve(canvas.toDataURL('image/jpeg',0.92));
+      }catch(e){reject(e)}
+      finally{URL.revokeObjectURL(url)}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Format d’image non pris en charge.'))};
+    img.src=url;
+  });
+}
+// Diagnostic affiché en cas d'échec : indique quels fichiers ocr/ sont lisibles.
+async function ocrDiagnostic(){
+  const names=['tesseract.min.js','worker.min.js','tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','eng.traineddata','eng.traineddata.gz','fra.traineddata','fra.traineddata.gz'];
+  const out=['Diagnostic v3 : '+location.protocol+'//'+location.host];
+  for(const name of names){
+    try{
+      const ctl=new AbortController(),res=await fetch(OCR_LOCAL_BASE+name,{signal:ctl.signal});
+      out.push(name+' : '+res.status);ctl.abort();
+    }catch(e){out.push(name+' : inaccessible')}
+  }
+  return out.join('\n');
+}
 $('#ocr-analyze').onclick=async()=>{
   if(!ocrIam()||O.running||O.sending||!O.files.length)return;
   if(O.rows.some(r=>r.sent)){ocrStatus('Des tickets sont déjà envoyés. Revenez au menu pour recommencer.');return}
@@ -1440,13 +1488,23 @@ $('#ocr-analyze').onclick=async()=>{
   try{
     ocrStatus('Chargement du moteur OCR… (connexion requise au premier chargement)');
     const lib=await ocrLoadLib();if(!active())return;
-    createPromise=lib.createWorker(['fra','eng'],1,{
-      workerPath:OCR_CDN+'worker.min.js',corePath:OCR_CORE,langPath:OCR_LANG,
-      logger:m=>{
-        if(!active())return;
-        if(m.status==='recognizing text'){progress.value=Math.round((index+Math.max(0,Math.min(1,m.progress||0)))/files.length*100);ocrStatus('Analyse de l’image '+(index+1)+' / '+files.length+' : '+Math.round((m.progress||0)*100)+' %')}
-      }
+    const logger=m=>{
+      if(!active())return;
+      if(m.status==='recognizing text'){progress.value=Math.round((index+Math.max(0,Math.min(1,m.progress||0)))/files.length*100);ocrStatus('Analyse de l’image '+(index+1)+' / '+files.length+' : '+Math.round((m.progress||0)*100)+' %')}
+      else ocrStatus('Chargement du moteur OCR… '+m.status);
+    };
+    // Android décompresse souvent les .gz pendant la construction de l'APK
+    // (eng.traineddata.gz devient eng.traineddata) : on essaie les deux noms.
+    // errorHandler est nécessaire, sinon un fichier manquant bloque sans message.
+    const startWorker=gzip=>new Promise((resolve,reject)=>{
+      const base=OCR_LOCAL_BASE.replace(/\/$/,'');
+      lib.createWorker(['fra','eng'],1,Object.assign(ocrUseLocal?
+        {workerPath:OCR_LOCAL_BASE+'worker.min.js',workerBlobURL:false,corePath:base,langPath:base,cacheMethod:'none',gzip}:
+        {workerPath:OCR_CDN+'worker.min.js',corePath:OCR_CORE,langPath:OCR_LANG},
+        {logger,errorHandler:e=>reject(new Error(String((e&&e.message)||e)))})
+      ).then(resolve,reject);
     });
+    createPromise=ocrUseLocal?startWorker(false).catch(()=>startWorker(true)):startWorker(true);
     worker=await ocrTimeout(createPromise,120000,'Le moteur OCR n’a pas pu démarrer.');
     if(!active())return;
     // PSM 11 : texte épars, adapté aux captures de tableaux / fiches.
@@ -1454,25 +1512,33 @@ $('#ocr-analyze').onclick=async()=>{
     for(index=0;index<files.length;index++){
       if(!active())return;ocrStatus('Analyse de l’image '+(index+1)+' / '+files.length+'…');
       try{
-        const ret=await ocrTimeout(worker.recognize(files[index]),90000,'Analyse trop longue.');
+        const image=await ocrTimeout(ocrPrepareImage(files[index]),30000,'Préparation de l’image trop longue.');
+        if(!active())return;
+        const ret=await ocrTimeout(worker.recognize(image),90000,'Analyse trop longue.');
         if(!active())return;O.texts.push(ocrLines(ret.data));
       }catch(e){
         if(!active())return;
-        errors.push('Image '+(index+1)+' : '+(e.message||'lecture impossible.'));
+        const reason=String((e&&e.message)||e||'lecture impossible.');
+        errors.push('Image '+(index+1)+' : '+reason);
         O.texts.push('');
-        if(String(e.message).includes('trop longue'))break;
+        if(reason.includes('trop longue'))break;
       }
       progress.value=Math.round((index+1)/files.length*100);
     }
     if(!active())return;
     while(O.texts.length<files.length)O.texts.push('');
     ocrDisplayTexts();ocrApplyTexts();
-    if(errors.length)ocrStatus($('#ocr-status').textContent+'\n'+errors.join('\n'));
+    if(errors.length){
+      const report=await ocrDiagnostic();if(!active())return;
+      ocrStatus($('#ocr-status').textContent+'\n'+errors.join('\n')+'\n'+report);
+    }
   }catch(e){
     if(active()){
       // Le formulaire reste utilisable même si le moteur n'est pas disponible.
       O.texts=files.map(()=>'');ocrDisplayTexts();ocrApplyTexts();
-      ocrStatus('Analyse indisponible : '+(e.message||'erreur OCR')+' Vous pouvez saisir les données ou réessayer avec Internet.');
+      ocrStatus('Analyse indisponible : '+(e.message||String(e))+' Vous pouvez saisir les données ou réessayer avec Internet.');
+      const message=$('#ocr-status').textContent,report=await ocrDiagnostic();
+      if(active())ocrStatus(message+'\n'+report);
     }
   }finally{
     if(worker){try{await worker.terminate()}catch(e){}}
