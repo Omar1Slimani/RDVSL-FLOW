@@ -564,7 +564,7 @@ function initPush(){
     // Session restaurée ou connexion déjà faite avant deviceready :
     // on (re)lie le téléphone au compte à chaque démarrage.
     const id=pushPendingId||(S.user&&S.user.pushId)||'';
-    if(id)pushLogin(id,pushPendingAsk);
+    if(id)pushLogin(id,true);
     pushPendingId='';pushPendingAsk=false;
   }catch(e){console.error('OneSignal init',e)}
 }
@@ -587,7 +587,7 @@ async function maybeAskPushPermission(){
   const OS=pushPlugin();
   if(!pushInitDone||!OS||!OS.Notifications)return;
   try{
-    if(typeof OS.Notifications.getPermission==='function'&&await OS.Notifications.getPermission())return;
+    if(typeof OS.Notifications.getPermissionAsync==='function'&&await OS.Notifications.getPermissionAsync())return;
     let asked=false;
     try{asked=localStorage.getItem('dk_push_asked')==='1'}catch(e){}
     if(asked)return;
@@ -597,6 +597,32 @@ async function maybeAskPushPermission(){
     if(typeof OS.Notifications.requestPermission==='function')await OS.Notifications.requestPermission(false);
   }catch(e){console.error('OneSignal permission',e)}
 }
+// Diagnostic sur le téléphone : toucher 5 fois l'indicateur de synchronisation.
+async function pushDiag(){
+  const OS=pushPlugin();
+  const out=['Cordova Android : '+(isAndroidCordova()?'oui':'NON'),'Plugin OneSignal : '+(OS?'oui':'NON'),
+    'Initialisé : '+(pushInitDone?'oui':'NON'),'PushId du compte : '+(S.user&&S.user.pushId?'oui':'NON')];
+  if(OS&&pushInitDone){
+    try{
+      const ok=await OS.Notifications.requestPermission(true);   // propose les réglages si refusé
+      if(ok){OS.User.pushSubscription.optIn();if(S.user&&S.user.pushId)OS.login(S.user.pushId)}
+      await new Promise(r=>setTimeout(r,3000));
+      const p=OS.User.pushSubscription;
+      out.push('Permission : '+(await OS.Notifications.getPermissionAsync()?'oui':'NON'),
+        'Abonné (optedIn) : '+(await p.getOptedInAsync()?'oui':'NON'),
+        'Subscription ID : '+(await p.getIdAsync()||'AUCUN'),
+        'Jeton FCM : '+(await p.getTokenAsync()?'oui':'NON'),
+        'Lié au compte : '+(S.user&&await OS.User.getExternalId()===S.user.pushId?'oui':'NON'));
+    }catch(e){out.push('Erreur : '+(e.message||e))}
+  }
+  alert(out.join('\n'));
+}
+let diagTaps=0,diagTimer=0;
+document.addEventListener('click',e=>{
+  if(!e.target.closest||!e.target.closest('#sync'))return;
+  clearTimeout(diagTimer);diagTimer=setTimeout(()=>{diagTaps=0},2000);
+  if(++diagTaps>=5){diagTaps=0;pushDiag()}
+});
 document.addEventListener('deviceready',initPush,false);
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -616,7 +642,14 @@ async function api(params){
   if(!API_URL||API_URL.includes('COLLER_ICI'))throw new Error('URL Apps Script non configurée');
   const q={...params};
   if(S.token&&!['login','setup'].includes(params.action))q.token=S.token;   // jamais d'ancien token sur login/setup
-  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams(q).toString(),redirect:'follow'});
+  let r;
+  try{
+    r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8'},body:new URLSearchParams(q).toString(),redirect:'follow'});
+  }catch(e){
+    // Détail sans donnée client : action + origine, pour distinguer un blocage
+    // réseau/whitelist Cordova d'une erreur serveur (qui renvoie un JSON).
+    throw new Error((e.message||'Failed to fetch')+' [action='+params.action+', origine='+location.origin+', en ligne='+(navigator.onLine?'oui':'non')+']');
+  }
   const j=JSON.parse(await r.text());
   if(j&&j.auth&&S.token)showLogin(j.message);   // session expirée ou invalide
   return j;
@@ -937,7 +970,10 @@ function render(){
   if(p==='tech')V=V.filter(t=>t.assignedTo===me&&t.status!=='new');
   // "Traités" = clôturés AUJOURD'HUI seulement : la liste repart de zéro chaque jour
   const O=V.filter(t=>!isClosed(t)),C=V.filter(t=>isClosed(t)&&t.validatedAt&&sameDay(t.validatedAt));
-  $('#subs').innerHTML=`<button data-s="open" class="${S.sub==='open'?'on':''}">Non traités<span>${O.length}</span></button><button data-s="closed" class="${S.sub==='closed'?'on':''}">Traités<span>${C.length}</span></button>`;
+  const tabBtn=(k,l,n)=>`<button data-s="${k}" class="${S.sub===k?'on':''}">${l}<span>${n}</span></button>`;
+  $('#subs').innerHTML=tabBtn('open','Non traités',O.length)+tabBtn('closed','Traités',C.length)
+    +(p==='enr'?tabBtn('table','Tableau de non traités',O.length):'');   // orienteur : 3e vue tableau
+  if(p==='enr'&&S.sub==='table'){$('#list').innerHTML=openTableView(O);return}
   if(p==='enr'&&S.sub==='closed'){$('#list').innerHTML=dayView(C);return}   // orienteur : tableau du jour + navigation par date
   const L=S.sub==='open'?O:C;
   if(!L.length)$('#list').innerHTML=`<div class="empty">${S.sub==='open'?'Aucun dérangement non traité.':'Aucun ticket traité aujourd\'hui.'}</div>`;
@@ -1001,6 +1037,112 @@ function closedTable(L){
   const head=['Nd','Contact','Port','Technicien','Transport','PC','Motif','Commentaire','Clôture'].map(th).join('')+'<th class="copy-col" style="'+TS+'background:#e9e9ec">Copie</th>';
   return `<div class="tw" style="background:#fff"><table id="cl-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head}</tr>${rows}</table></div>`;
 }
+
+/* ===== Orienteur : tableau des NON traités, copiable en image (WhatsApp) ===== */
+function openStatus(t){
+  return {new:'En attente orienteur',assigned:'Assigné',done:'Traité — à valider',rejected:'Non validé'}[t.status]||t.status||'';
+}
+// Mêmes informations que le détail du ticket, en colonnes de tableau.
+function openTableData(L){
+  const head=['Nd','Contact','Port','Type','Commentaire IAM','Envoyé le','Statut','Technicien'];
+  const rows=[...L].sort((a,b)=>b.createdAt-a.createdAt).map(t=>[
+    (String(t.nd??'').trim()||'ND manquant')+(t.sna===true?' (SNA)':''),
+    String(t.contact??'').trim()||'Non renseigné',
+    String(t.port??'').trim()||'Non renseigné',
+    t.type==='urgent'?'URGENT':'Moyen',
+    t.comment||'—',
+    fmt(t.createdAt),
+    openStatus(t),
+    t.assignedTo||'—'
+  ]);
+  return {head,rows};
+}
+function openTableView(L){
+  const ok=L.length>0;
+  const bar=`<div class="dbar"><button class="btn sm" data-act="tcopyimg" ${ok?'':'disabled'}>Copier le tableau en image</button></div>`;
+  if(!ok)return bar+'<div class="empty">Aucun dérangement non traité.</div>';
+  const {head,rows}=openTableData(L);
+  const th=h=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${esc(h)}</th>`;
+  const sorted=[...L].sort((a,b)=>b.createdAt-a.createdAt);
+  const body=rows.map((r,i)=>'<tr>'+r.map((v,j)=>`<td style="${TS}background:#fff;${j===4?'min-width:130px':j===2?'min-width:170px;overflow-wrap:anywhere;word-break:break-word':'white-space:nowrap'}">${esc(v)}</td>`).join('')
+    +`<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(sorted[i])}</td></tr>`).join('');
+  return bar+`<div class="tw" style="background:#fff"><table id="op-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head.map(th).join('')}<th class="copy-col" style="${TS}background:#e9e9ec">Copie</th></tr>${body}</table></div>`;
+}
+// Dessine le tableau sur un canvas (aucune librairie externe : marche dans Cordova).
+function tableauCanvas(L){
+  const {head,rows}=openTableData(L);
+  const widths=[150,140,240,90,270,150,180,140],pad=10,lh=20,fs=15;
+  const W=widths.reduce((a,b)=>a+b,0),titleH=54,headH=38;
+  const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+  const font=b=>(b?'bold ':'')+fs+'px Arial,Helvetica,sans-serif';
+  const wrap=(txt,w)=>{ctx.font=font(false);const out=[];let line='';const max=w-2*pad;
+    const fits=t=>ctx.measureText(t).width<=max;
+    for(const word0 of String(txt).split(/\s+/)){let word=word0;
+      while(word&&!fits(word)){let n=word.length;while(n>1&&!fits(word.slice(0,n)))n--;
+        const part=word.slice(0,n);word=word.slice(n);
+        if(line){out.push(line);line='';}out.push(part);}
+      if(!word)continue;
+      const t=line?line+' '+word:word;
+      if(!fits(t)&&line){out.push(line);line=word}else line=t;}
+    if(line)out.push(line);return out.length?out:[''];};
+  const cells=rows.map(r=>r.map((v,j)=>wrap(v,widths[j])));
+  const heights=cells.map(r=>Math.max(...r.map(c=>c.length))*lh+2*pad-6);
+  const H=titleH+headH+heights.reduce((a,b)=>a+b,0)+2,scale=2;
+  cv.width=W*scale;cv.height=H*scale;ctx.scale(scale,scale);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.font='bold 22px Arial,Helvetica,sans-serif';ctx.textBaseline='middle';
+  ctx.fillText('Tableau des non traités — '+new Date().toLocaleDateString('fr-FR')+' ('+rows.length+')',pad,titleH/2);
+  let y=titleH,x=0;
+  ctx.font=font(true);
+  head.forEach((h,j)=>{ctx.fillStyle='#e9e9ec';ctx.fillRect(x,y,widths[j],headH);
+    ctx.strokeStyle='#999';ctx.strokeRect(x+.5,y+.5,widths[j],headH);
+    ctx.fillStyle='#000';ctx.fillText(h,x+pad,y+headH/2);x+=widths[j];});
+  y+=headH;
+  cells.forEach((r,i)=>{x=0;const h=heights[i];
+    r.forEach((lines,j)=>{ctx.fillStyle=i%2?'#f7f7f9':'#fff';ctx.fillRect(x,y,widths[j],h);
+      ctx.strokeStyle='#999';ctx.strokeRect(x+.5,y+.5,widths[j],h);
+      ctx.fillStyle='#000';ctx.font=font(j===0);
+      lines.forEach((ln,k)=>ctx.fillText(ln,x+pad,y+pad+lh/2+k*lh));x+=widths[j];});
+    y+=h;});
+  return cv;
+}
+function showTableauImage(url){
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.9);overflow:auto;padding:16px;text-align:center';
+  ov.innerHTML='<p style="color:#fff;font-family:Arial,sans-serif">Appui long sur l\'image pour l\'enregistrer ou la partager (WhatsApp).</p>'
+    +'<img src="'+url+'" style="max-width:100%;background:#fff" alt="Tableau des non traités">'
+    +'<p><button class="btn red" type="button">Fermer</button></p>';
+  ov.querySelector('button').onclick=()=>ov.remove();
+  document.body.appendChild(ov);
+}
+async function copyTableauImage(btn){
+  const L=S.tickets.filter(t=>!isClosed(t));
+  if(!L.length||btn.disabled)return;
+  btn.disabled=true;const label=btn.textContent;
+  try{
+    const blob=await new Promise(r=>tableauCanvas(L).toBlob(r,'image/png'));
+    if(!blob)throw new Error('image');
+    let ok=false;
+    // 1) Copie image dans le presse-papiers (web / WebView compatible)
+    try{
+      if(navigator.clipboard&&window.ClipboardItem){
+        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);ok=true;
+      }
+    }catch(e){}
+    // 2) Partage natif (WhatsApp…) si la copie image n'est pas possible
+    if(!ok){
+      try{
+        const file=new File([blob],'tableau-non-traites.png',{type:'image/png'});
+        if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Tableau des non traités'});ok=true;}
+      }catch(e){if(e&&e.name==='AbortError')ok=true;}
+    }
+    // 3) Dernier recours : afficher l'image (appui long pour enregistrer/partager)
+    if(!ok)showTableauImage(URL.createObjectURL(blob));
+    btn.textContent=ok?'✔ Image copiée / partagée':'Image affichée ci-dessous';
+  }catch(e){btn.textContent='Copie impossible';}
+  setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=label}},2500);
+}
+
 // Copie le tableau (HTML mis en forme + texte brut) pour le coller dans un mail
 async function copyTable(btn){
   const el=$('#cl-tbl');if(!el)return;
@@ -1712,6 +1854,7 @@ $('#list').addEventListener('click',e=>{
   if(a0==='dnext')return setDay(shiftDay(S.day||todayKey(),1));
   if(a0==='dtoday')return setDay(null);
   if(a0==='dcopy')return copyTable(el);
+  if(a0==='tcopyimg')return copyTableauImage(el);
   const row=el.closest('.tk'),t=get(row.dataset.id),a=el.dataset.act;
   if(!t)return;
   if(a==='menu'){menuId=menuId===t.id?null:t.id;pick=null;render();placeMenu();return}
