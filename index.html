@@ -342,7 +342,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
   <p class="lg-sub" id="w-sub">Entrez votre identifiant et votre mot de passe.</p>
 
   <div class="fld"><label for="w-id">ID ou nom</label>
-    <input id="w-id" type="text" maxlength="64" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="ID ou nom"></div>
+    <input id="w-id" list="w-saved" type="text" maxlength="64" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="ID ou nom"><datalist id="w-saved"></datalist></div>
 
   <div class="fld hide" id="w-code-box"><label for="w-code">Code d'activation</label>
     <input id="w-code" type="text" maxlength="14" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></div>
@@ -450,6 +450,10 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
   <label>Port</label><select id="f-port"></select>
   <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" maxlength="20" placeholder="11-10">
   <label>Type</label><select id="f-type"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>
+  <div id="f-special-box">
+  <label>Type spécial (optionnel)</label><select id="f-special"><option value="">— Aucun (détection automatique) —</option><option value="sna">SNA</option><option value="repete">Répété</option></select>
+  <div id="f-special-date-box" class="hide"><label id="f-special-date-label">Date de mise en service</label><input id="f-special-date" type="date"></div>
+  </div>
   <label>Commentaire</label><textarea id="f-cm" rows="3" maxlength="1000"></textarea>
   <p class="mut hide" id="f-import-hint">Ticket importé : vous pouvez compléter les champs manquants progressivement.</p>
   <div class="err" id="f-err"></div>
@@ -516,7 +520,7 @@ MHOU-TA-KSARLKBIRMRINA1:1-0-4-58
 MHOU-TA-KSARKBIRORMVAL:1-0-12-11
 MNOT-KS-BASATINE:1-1-5-35
 MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
-const MOTIFS=['normalisation pc','changement rj11','routeur défectueux','file isolé sur pc','file isolé sur transport','problème ip','problème navigation','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','pc degrade'];
+const MOTIFS=['----','client bien connecte','contact errone','client injoignable','RDV','configuration routeur','normalisation pc','changement rj11','routeur défectueux','problème appareil fix','file isolé sur pc','file isolé sur transport','file isolé sur distribution','problème ip','problème navigation','port mauvaise','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','changement paire de distribution','changement branchement client','problème manchon','pc degrade'];
 const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave'};
 
 const $=s=>document.querySelector(s);
@@ -713,6 +717,19 @@ function patchTicket(t,p){
 }
 
 /* ===================== Connexion / session ===================== */
+/* Identifiants mémorisés sur ce téléphone (localStorage) : conservés après
+   fermeture et déconnexion, effacés à la désinstallation de l'application. */
+function savedLogins(){try{const a=JSON.parse(localStorage.getItem('dk_logins'));return Array.isArray(a)?a:[]}catch(e){return []}}
+const sameId=(a,b)=>a.toLowerCase()===b.toLowerCase();
+function rememberLogin(id,pw){
+  const a=[{id:id,pw:pw},...savedLogins().filter(x=>!sameId(x.id,id))];   // le dernier utilisé en premier
+  try{localStorage.setItem('dk_logins',JSON.stringify(a))}catch(e){}
+}
+function fillLogin(){
+  const a=savedLogins();
+  $('#w-saved').innerHTML=a.map(x=>`<option value="${esc(x.id)}"></option>`).join('');
+  if(a.length){$('#w-id').value=a[0].id;$('#w-pass').value=a[0].pw}
+}
 let wMode='login';   // 'login' (connexion normale) ou 'activate' (première connexion / mot de passe oublié)
 const wLabels={login:'Se connecter',activate:'Activer et se connecter'};
 function wMsg(m){$('#w-msg').textContent=m||''}
@@ -772,7 +789,7 @@ function showLogin(msg){
   $('#list').innerHTML='';$('#subs').innerHTML='';$('#sync').textContent='';$('#q-res').innerHTML='';$('#q').value='';
   document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));
   $('#w-id').value='';
-  $('#ov-login').classList.add('on');wSet('login');
+  $('#ov-login').classList.add('on');wSet('login');fillLogin();
   if(msg)wMsg(msg);
 }
 function startSession(r){
@@ -789,7 +806,13 @@ $('#logout').onclick=async()=>{
   try{await api({action:'logout'})}catch(e){/* même si le réseau échoue, on efface la session locale */}
   finally{showLogin()}
 };
-$('#w-mode').onclick=()=>wSet(wMode==='login'?'activate':'login');
+$('#w-mode').onclick=()=>{wSet(wMode==='login'?'activate':'login');if(wMode==='login')fillLogin()};
+// Nom déjà connu => le mot de passe se remplit tout seul
+$('#w-id').addEventListener('input',()=>{
+  if(wMode!=='login')return;
+  const x=savedLogins().find(x=>sameId(x.id,$('#w-id').value.trim()));
+  $('#w-pass').value=x?x.pw:'';
+});
 $('#w-btn').onclick=async()=>{
   const id=$('#w-id').value.trim(),btn=$('#w-btn'),pw=$('#w-pass').value;
   if(!id||!pw){wMsg('Entrez votre identifiant et votre mot de passe.');return}
@@ -808,6 +831,7 @@ $('#w-btn').onclick=async()=>{
   try{
     const r=await api(params);
     if(!r.success){wMsg(r.message||(wMode==='activate'?"Code d'activation invalide ou expiré.":'Identifiant ou mot de passe incorrect.'));return}
+    rememberLogin(id,pw);
     startSession(r);
   }catch(e){
     console.error(e);wMsg(e.message&&e.message.includes('configurée')?e.message:'Impossible de contacter le serveur.');
@@ -836,6 +860,7 @@ $('#cp-save').onclick=async()=>{
     if(!r.success){msg.textContent=r.message||'Modification impossible.';return}
     // Le backend a révoqué les autres sessions et renvoie un token frais pour cet appareil.
     S.token=r.token;save('dk_token',S.token);
+    const last=savedLogins()[0];if(last)rememberLogin(last.id,nw);
     $('#ov-password').classList.remove('on');
     alert('Mot de passe modifié. Les autres sessions ont été fermées.');
   }catch(e){
@@ -855,6 +880,28 @@ const missingFields=t=>[['nd','ND'],['contact','Contact'],['port','Port']].filte
 const showField=v=>String(v??'').trim()?esc(v):'<span class="missing-field">Non renseigné</span>';
 const formatMes=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v??''))?String(v).split('-').reverse().join('/'):String(v??'');
 const snaTag=t=>t.sna===true?'<span class="sna-tag">SNA</span>':'';
+// Colonnes tableau orienteur : 1 = oui, 0 = non.
+const sna01=t=>t.sna===true?'1':'0';
+const repete01=t=>t.repeatFrom?'1':'0';
+// Date clôturé = clôture du technicien Bestrave (result.at), PAS la validation IAM.
+const clotureBestrave=t=>(t.result&&t.result.at)?fmt(t.result.at):'—';
+// Date SNA / Répété : SNA -> date de mise en service, répété -> sa date, sinon —.
+// Tolère les formats renvoyés par Sheets (aaaa-mm-jj, jj/mm/aaaa, timestamp texte).
+const dateSpecial=t=>{
+  if(t.sna===true&&t.mesDate){
+    const m=String(t.mesDate).trim();
+    if(/^\d{4}-\d{2}-\d{2}/.test(m))return formatMes(m.slice(0,10));
+    if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(m))return m;
+    const d=new Date(m);if(!isNaN(d))return d.toLocaleDateString('fr-FR');
+    return m;
+  }
+  if(t.repeatFrom){
+    const n=Number(String(t.repeatFrom).replace(/[\s\u202f]/g,''));
+    const d=new Date(isNaN(n)||!n?t.repeatFrom:n);
+    if(!isNaN(d))return d.toLocaleDateString('fr-FR');
+  }
+  return '—';
+};
 // Une seule définition des champs pour l'affichage et la copie WhatsApp.
 function ticketFields(t){
   const item=(label,value,html)=>({label,value:String(value??''),html:html===undefined?esc(value):html});
@@ -927,7 +974,7 @@ async function copyTicket(btn){
 document.addEventListener('click',e=>{
   const btn=e.target.closest('[data-copy-ticket]');if(btn)copyTicket(btn);
 });
-function ticket(t,sub,actions,force){
+function ticket(t,sub,actions,force,closed){
   const missing=missingFields(t);
   const warning=missing.length?'<span class="missing-tag">⚠ Informations manquantes : '+esc(missing.join(', '))+'</span>':'';
   const repTag=t.repeatFrom?'<span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'';
@@ -935,7 +982,7 @@ function ticket(t,sub,actions,force){
   const det=ticketFields(t).map(f=>'<b>'+esc(f.label)+' :</b> '+f.html).join('<br>');
   const kcls=cls||(missing.length?'incomplete':'');
   const kebab=actions?`<div class="kebab-wrap"><button type="button" class="kebab ${kcls}" data-act="menu" aria-label="Actions" aria-haspopup="true" aria-expanded="${menuId===t.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="menu" role="menu">${actions}</div></div>`:'';
-  return `<div class="tk ${open.has(t.id)||force?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
+  return `<div class="tk ${!closed&&(open.has(t.id)||force)?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
     <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}${snaTag(t)}</div>
     <div class="door"><div><div class="det">${det}<div class="ticket-copy-line">${ticketCopyButton(t,sub)}</div></div></div></div></div></div>`;
 }
@@ -1030,11 +1077,15 @@ const TS='border:1px solid #999;padding:6px 8px;text-align:left;vertical-align:t
 function closedTable(L){
   const th=h=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${h}</th>`;
   const td=(v,wrap)=>`<td style="${TS}background:#fff;${wrap?'min-width:130px':'white-space:nowrap'}">${v||'—'}</td>`;
-  const rows=[...L].sort((a,b)=>b.validatedAt-a.validatedAt).map(t=>{
+  // Port : valeurs longues sans espaces -> retour à la ligne forcé, sinon la
+  // colonne pousse SNA / Répété / Date hors de l'écran du téléphone.
+  const tdPort=v=>`<td style="${TS}background:#fff;min-width:150px;max-width:200px;overflow-wrap:anywhere;word-break:break-word">${v||'—'}</td>`;
+  const tdDate=v=>`<td style="${TS}background:#fff;white-space:nowrap;min-width:105px;font-weight:bold">${v||'—'}</td>`;
+  const rows=[...L].sort((a,b)=>((b.result&&b.result.at)||b.validatedAt)-((a.result&&a.result.at)||a.validatedAt)).map(t=>{
     const r=t.result||{};
-    return `<tr>${td(esc(t.nd)+snaTag(t))}${td(esc(t.contact))}${td(esc(t.port))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(tm(t.validatedAt))}<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(t)}</td></tr>`;
+    return `<tr>${td(esc(t.nd)+snaTag(t))}${td(esc(t.contact))}${tdPort(esc(t.port))}${td(sna01(t))}${td(repete01(t))}${tdDate(dateSpecial(t))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(fmt(t.createdAt))}${td(clotureBestrave(t))}<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(t)}</td></tr>`;
   }).join('');
-  const head=['Nd','Contact','Port','Technicien','Transport','PC','Motif','Commentaire','Clôture'].map(th).join('')+'<th class="copy-col" style="'+TS+'background:#e9e9ec">Copie</th>';
+  const head=['Nd','Contact','Port','SNA','Répété','Date SNA / Répété','Technicien','Transport','PC','Motif','Commentaire','Envoyé le','Clôturé le (Bestrave)'].map(th).join('')+'<th class="copy-col" style="'+TS+'background:#e9e9ec">Copie</th>';
   return `<div class="tw" style="background:#fff"><table id="cl-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head}</tr>${rows}</table></div>`;
 }
 
@@ -1044,14 +1095,18 @@ function openStatus(t){
 }
 // Mêmes informations que le détail du ticket, en colonnes de tableau.
 function openTableData(L){
-  const head=['Nd','Contact','Port','Type','Commentaire IAM','Envoyé le','Statut','Technicien'];
+  const head=['Nd','Contact','Port','Type','SNA','Répété','Date SNA / Répété','Commentaire IAM','Envoyé le','Clôturé le (Bestrave)','Statut','Technicien'];
   const rows=[...L].sort((a,b)=>b.createdAt-a.createdAt).map(t=>[
     (String(t.nd??'').trim()||'ND manquant')+(t.sna===true?' (SNA)':''),
     String(t.contact??'').trim()||'Non renseigné',
     String(t.port??'').trim()||'Non renseigné',
     t.type==='urgent'?'URGENT':'Moyen',
+    sna01(t),
+    repete01(t),
+    dateSpecial(t),
     t.comment||'—',
     fmt(t.createdAt),
+    clotureBestrave(t),
     openStatus(t),
     t.assignedTo||'—'
   ]);
@@ -1059,19 +1114,47 @@ function openTableData(L){
 }
 function openTableView(L){
   const ok=L.length>0;
-  const bar=`<div class="dbar"><button class="btn sm" data-act="tcopyimg" ${ok?'':'disabled'}>Copier le tableau en image</button></div>`;
+  const bar=`<div class="dbar" style="flex-wrap:wrap"><button class="btn sm" data-act="tcopyexcel" ${ok?'':'disabled'}>Copier le tableau (Excel)</button><button class="btn sm sec" data-act="tshareimg" ${ok?'':'disabled'}>Partager l'image (WhatsApp)</button><button class="btn sm sec" data-act="tsaveimg" ${ok?'':'disabled'}>Enregistrer l'image</button><button class="btn sm sec" data-act="tcopyimg" ${ok?'':'disabled'}>Copier l'image</button><button class="btn sm sec" data-act="tviewimg" ${ok?'':'disabled'}>Aperçu image</button></div>`;
   if(!ok)return bar+'<div class="empty">Aucun dérangement non traité.</div>';
   const {head,rows}=openTableData(L);
   const th=h=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${esc(h)}</th>`;
   const sorted=[...L].sort((a,b)=>b.createdAt-a.createdAt);
-  const body=rows.map((r,i)=>'<tr>'+r.map((v,j)=>`<td style="${TS}background:#fff;${j===4?'min-width:130px':j===2?'min-width:170px;overflow-wrap:anywhere;word-break:break-word':'white-space:nowrap'}">${esc(v)}</td>`).join('')
+  const body=rows.map((r,i)=>'<tr>'+r.map((v,j)=>`<td style="${TS}background:#fff;${j===7?'min-width:130px':j===2?'min-width:170px;overflow-wrap:anywhere;word-break:break-word':'white-space:nowrap'}">${esc(v)}</td>`).join('')
     +`<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(sorted[i])}</td></tr>`).join('');
   return bar+`<div class="tw" style="background:#fff"><table id="op-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head.map(th).join('')}<th class="copy-col" style="${TS}background:#e9e9ec">Copie</th></tr>${body}</table></div>`;
+}
+// Copie NORMALE du tableau (texte tabulé) : coller dans Excel / Google Sheets
+// remplit les cellules, une colonne par cellule. Pas d'image.
+function tableauTsv(L){
+  const {head,rows}=openTableData(L);
+  const cell=v=>String(v??'').replace(/[\t\r\n]+/g,' ').trim();
+  return [head,...rows].map(r=>r.map(cell).join('\t')).join('\n');
+}
+async function copyTableauExcel(btn){
+  if(btn.disabled)return;
+  const L=S.tickets.filter(t=>!isClosed(t));
+  const label=btn.textContent;
+  if(!L.length){btn.textContent='Aucun ticket à copier';setTimeout(()=>{if(btn.isConnected)btn.textContent=label},2000);return}
+  btn.disabled=true;
+  const text=tableauTsv(L);let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);ok=true}}catch(e){}
+  if(!ok){try{ok=legacyCopyText(text)}catch(e){}}
+  if(!ok){
+    try{
+      const plugin=window.cordova&&window.cordova.plugins&&window.cordova.plugins.clipboard;
+      if(plugin&&typeof plugin.copy==='function')ok=await new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(false),2500);
+        plugin.copy(text,()=>{clearTimeout(timer);resolve(true)},()=>{clearTimeout(timer);resolve(false)});
+      });
+    }catch(e){}
+  }
+  btn.textContent=ok?'✔ Copié pour Excel':'Copie impossible';
+  setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=label}},2500);
 }
 // Dessine le tableau sur un canvas (aucune librairie externe : marche dans Cordova).
 function tableauCanvas(L){
   const {head,rows}=openTableData(L);
-  const widths=[150,140,240,90,270,150,180,140],pad=10,lh=20,fs=15;
+  const widths=[150,130,220,80,55,70,140,240,140,150,170,130],pad=10,lh=20,fs=15;
   const W=widths.reduce((a,b)=>a+b,0),titleH=54,headH=38;
   const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
   const font=b=>(b?'bold ':'')+fs+'px Arial,Helvetica,sans-serif';
@@ -1143,6 +1226,51 @@ async function copyTableauImage(btn){
   setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=label}},2500);
 }
 
+// Téléphone : partage natif de l'image PNG (WhatsApp…) en premier choix,
+// car la copie d'image du presse-papiers ne marche pas partout sur mobile.
+async function tableauBlob(){
+  const L=S.tickets.filter(t=>!isClosed(t));
+  if(!L.length)return null;
+  return new Promise(r=>tableauCanvas(L).toBlob(r,'image/png'));
+}
+async function shareTableauImage(btn){
+  if(btn.disabled)return;btn.disabled=true;const label=btn.textContent;
+  try{
+    const blob=await tableauBlob();if(!blob)throw new Error('image');
+    const file=new File([blob],'tableau-non-traites.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Tableau des non traités'});
+      btn.textContent='✔ Image partagée';
+    }else{
+      // Partage de fichier non disponible : aperçu plein écran (appui long)
+      showTableauImage(URL.createObjectURL(blob));
+      btn.textContent='Image affichée ci-dessous';
+    }
+  }catch(e){
+    if(e&&e.name==='AbortError')btn.textContent=label;
+    else btn.textContent='Partage impossible';
+  }
+  setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=label}},2500);
+}
+async function saveTableauImage(btn){
+  if(btn.disabled)return;btn.disabled=true;const label=btn.textContent;
+  try{
+    const blob=await tableauBlob();if(!blob)throw new Error('image');
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download='tableau-non-traites.png';
+    document.body.appendChild(a);a.click();a.remove();
+    // Sur certains téléphones le téléchargement ne démarre pas : aperçu en secours
+    setTimeout(()=>showTableauImage(url),600);
+    btn.textContent='✔ Image enregistrée';
+  }catch(e){btn.textContent='Enregistrement impossible';}
+  setTimeout(()=>{if(btn.isConnected){btn.disabled=false;btn.textContent=label}},2500);
+}
+async function viewTableauImage(btn){
+  if(btn.disabled)return;
+  const blob=await tableauBlob();
+  if(blob)showTableauImage(URL.createObjectURL(blob));
+}
+
 // Copie le tableau (HTML mis en forme + texte brut) pour le coller dans un mail
 async function copyTable(btn){
   const el=$('#cl-tbl');if(!el)return;
@@ -1188,6 +1316,10 @@ function openForm(t){
   $('#f-port').value=m?m[1]:t?'':prefix(INDOOR[0]);
   $('#f-suf').value=m?m[2]:'';
   $('#f-type').value=t?t.type:'moyen';$('#f-cm').value=t?t.comment:'';
+  // Type spécial : création seulement, commence toujours vide (détection automatique).
+  $('#f-special').value='';$('#f-special-date').value='';
+  $('#f-special-box').classList.toggle('hide',!!t);
+  $('#f-special-date-box').classList.add('hide');
   $('#f-err').textContent='';$('#ov-form').classList.add('on');
 }
 function openRes(t,edit,mode){
@@ -1812,6 +1944,14 @@ $('#i-send').onclick=async()=>{
   }finally{busy--;setImportBusy(false);if(token===S.token)sync()}
 };
 
+/* Détection automatique SNA / Répété : faite côté serveur dans
+   createTicket (codeas-55-modifie.gs) — le ticket renvoyé par le
+   serveur porte déjà sna/repeatFrom. Rien à faire ici. */
+$('#f-special').addEventListener('change',()=>{
+  const v=$('#f-special').value;
+  $('#f-special-date-box').classList.toggle('hide',!v);
+  $('#f-special-date-label').textContent=v==='repete'?'Date du dernier traitement (répété)':'Date de mise en service';
+});
 $('#f-send').onclick=()=>{
   const nd=$('#f-nd').value.trim(),ct=$('#f-ct').value.trim(),suf=$('#f-suf').value.trim(),e=$('#f-err');
   const existing=editId?get(editId):null;
@@ -1821,6 +1961,13 @@ $('#f-send').onclick=()=>{
   if(!/^\d{6,12}$/.test(ct)&&!(allowMissing&&!ct))return e.textContent='Contact invalide.';
   if((pre||suf||!allowMissing)&&(!pre||!/^\d+-\d+$/.test(suf)))return e.textContent='Sélectionnez un port et entrez ses 2 derniers chiffres (ex : 11-10), ou laissez les deux champs vides pour un ticket importé.';
   const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim()};
+  // Choix manuel SNA/Répété (création seulement) : remplace la détection automatique.
+  // Laissé vide : rien n'est envoyé, le serveur détecte tout seul comme avant.
+  if(!editId&&$('#f-special').value){
+    const sd=$('#f-special-date').value;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(sd))return e.textContent='Choisissez la date du type spécial (SNA / Répété), ou laissez le type spécial vide.';
+    d.specialType=$('#f-special').value;d.specialDate=sd;
+  }
   ['#ov-form','#ov-mode','#ov-manual','#ov-ocr'].forEach(sel=>$(sel).classList.remove('on'));if(!editId)ocrReset();S.sub='open';
   if(!editId){clearSearch();closeMenu();pick=null;window.scrollTo(0,0)}
   if(editId){
@@ -1828,7 +1975,7 @@ $('#f-send').onclick=()=>{
     patchTicket(cur,{...d});
   }else{
     const requestId='req-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);
-    const t={id:'tmp-'+requestId,...d,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
+    const t={id:'tmp-'+requestId,...d,sna:d.specialType==='sna',mesDate:d.specialType==='sna'?d.specialDate:'',repeatFrom:d.specialType==='repete'?Date.parse(d.specialDate+'T12:00:00Z'):null,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
     S.tickets.push(t);cache();render();
     // ID et date générés par le serveur ; requestId évite un doublon en cas de renvoi.
     send({action:'createTicket',ticket:JSON.stringify({requestId:requestId,...d})}).then(r=>{
@@ -1845,7 +1992,7 @@ $('#m-ok').onclick=()=>{
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
 $('#list').addEventListener('change',e=>{if(e.target.id==='d-pick'&&e.target.value)setDay(e.target.value)});
-$('#subs').onclick=e=>{const s=e.target.closest('[data-s]');if(s){S.sub=s.dataset.s;render()}};
+$('#subs').onclick=e=>{const s=e.target.closest('[data-s]');if(s){S.sub=s.dataset.s;clearSearch();searchPlaceholder();render()}};
 
 $('#list').addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
@@ -1854,7 +2001,11 @@ $('#list').addEventListener('click',e=>{
   if(a0==='dnext')return setDay(shiftDay(S.day||todayKey(),1));
   if(a0==='dtoday')return setDay(null);
   if(a0==='dcopy')return copyTable(el);
+  if(a0==='tcopyexcel')return copyTableauExcel(el);
   if(a0==='tcopyimg')return copyTableauImage(el);
+  if(a0==='tshareimg')return shareTableauImage(el);
+  if(a0==='tsaveimg')return saveTableauImage(el);
+  if(a0==='tviewimg')return viewTableauImage(el);
   const row=el.closest('.tk'),t=get(row.dataset.id),a=el.dataset.act;
   if(!t)return;
   if(a==='menu'){menuId=menuId===t.id?null:t.id;pick=null;render();placeMenu();return}
@@ -1873,30 +2024,55 @@ $('#list').addEventListener('click',e=>{
   if(a==='invalid')return patchTicket(t,{status:'rejected'});
 });
 
-/* ===================== Recherche par Nd ===================== */
-let qSeq=0;
-function clearSearch(){qSeq++;$('#q').value='';$('#q-res').innerHTML=''}
+/* ===================== Recherche ND partielle ===================== */
+/* Non traités (et Tableau de non traités) : recherche LOCALE partielle sur
+   les tickets déjà dans l'interface. Traités : recherche dans le TABLEAU
+   (historique serveur searchTicket + tickets du jour), partielle aussi.
+   Partielle = le texte tapé peut être le début, le milieu ou la fin du ND
+   (ex : 92, 9291), pas besoin du ND complet. */
+let qSeq=0,qTimer=null;
+const ndPartial=(nd,q)=>String(nd??'').replace(/\D/g,'').includes(String(q).replace(/\D/g,''))&&String(q).replace(/\D/g,'').length>0;
+function clearSearch(){qSeq++;clearTimeout(qTimer);$('#q').value='';$('#q-res').innerHTML=''}
+function searchPlaceholder(){
+  $('#q').placeholder=S.sub==='closed'?'Rechercher dans le tableau ':'Rechercher un ticket ';
+}
+function showSearchResults(v,list,source){
+  const box=$('#q-res');
+  const head=`<div class="qh"><b>Résultat ${source} pour ${esc(v)} (${list.length})</b><button class="btn sm sec" data-act="qclose">✕ Fermer</button></div>`;
+  box.innerHTML=list.length
+    ?head+list.map(t=>ticket(t,statusText(t),'',false,true)).join('') // résultats de recherche : toujours fermés, l'utilisateur ouvre celui qu'il veut+'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">'
+    :head+'<div class="empty" style="margin-bottom:14px">Aucun ticket trouvé pour ce ND.</div>';
+}
 async function doSearch(){
   const v=$('#q').value.trim(),box=$('#q-res');
-  if(!(/^\d{6,12}$/.test(v)||(/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(v)&&/[a-z]/i.test(v)))){box.innerHTML='<div class="empty" style="margin-bottom:14px">Entrez le Nd complet.</div>';return}
-  box.innerHTML='<div class="mut" style="margin-bottom:14px">Recherche...</div>';
+  if(v.replace(/\D/g,'').length<2){box.innerHTML='<div class="empty" style="margin-bottom:14px">Tapez au moins 2 chiffres du ND.</div>';return}
   const my=++qSeq;
+  if(S.sub!=='closed'){
+    // Local : tickets déjà chargés dans l'interface (périmètre du rôle)
+    let V=[...S.tickets];
+    if(S.user&&S.user.role==='tech')V=V.filter(t=>t.assignedTo===S.user.name&&t.status!=='new');
+    showSearchResults(v,V.filter(t=>ndPartial(t.nd,v)).sort((a,b)=>b.createdAt-a.createdAt),'local');
+    return;
+  }
+  // Traités : recherche tableau (serveur) + tickets clôturés déjà chargés
+  box.innerHTML='<div class="mut" style="margin-bottom:14px">Recherche dans le tableau...</div>';
+  const local=[...(S.dayRows||[]),...S.tickets.filter(t=>isClosed(t))].filter(t=>ndPartial(t.nd,v));
+  let remote=[];
   try{
     const r=await api({action:'searchTicket',nd:v});
     if(my!==qSeq||!S.token)return;
-    if(!r.success){box.innerHTML=`<div class="empty" style="margin-bottom:14px">${esc(r.message||'Erreur')}</div>`;return}
-    const head=`<div class="qh"><b>Résultat pour ${esc(v)} (${r.tickets.length})</b><button class="btn sm sec" data-act="qclose">✕ Fermer</button></div>`;
-    box.innerHTML=r.tickets.length
-      ?head+r.tickets.map(t=>ticket(t,statusText(t),'',true)).join('')+'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">'
-      :head+'<div class="empty" style="margin-bottom:14px">Aucun ticket trouvé pour ce Nd.</div>';
-  }catch(e){if(my===qSeq)box.innerHTML='<div class="empty" style="margin-bottom:14px">Impossible de contacter le serveur.</div>'}
+    if(r&&r.success&&Array.isArray(r.tickets))remote=r.tickets.filter(t=>ndPartial(t.nd,v));
+  }catch(e){if(my!==qSeq)return}
+  const seen=new Set(),merged=[];
+  [...remote,...local].forEach(t=>{if(!seen.has(t.id)){seen.add(t.id);merged.push(t)}});
+  merged.sort((a,b)=>(((b.result&&b.result.at)||b.validatedAt||b.createdAt)-((a.result&&a.result.at)||a.validatedAt||a.createdAt)));
+  showSearchResults(v,merged,'tableau');
 }
 $('#q-go').onclick=doSearch;
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch()});
 $('#q').addEventListener('input',()=>{
-  const v=$('#q').value.trim();
   if(!$('#q').value){clearSearch();return}
-  if(/^\d{10}$/.test(v))doSearch();   // Nd complet saisi : résultat immédiat
+  clearTimeout(qTimer);qTimer=setTimeout(doSearch,350);   // recherche partielle en direct
 });
 $('#q-res').addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;
