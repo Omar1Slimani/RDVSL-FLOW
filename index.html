@@ -301,6 +301,19 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
 .ocr-block .ocr-del{margin-top:8px}
 @media(max-width:560px){.ocr-blocks{grid-template-columns:1fr}.ocr-grid{grid-template-columns:1fr}.ocr-file img{height:95px}.ocr-footer{bottom:calc(-18px - env(safe-area-inset-bottom,0px))}}
 
+
+/* ===================== Thème Bestrav (orienteur + technicien Bestrave) ===================== */
+.bt-logo{display:none;flex:none;width:auto;height:auto;max-width:28vw;max-height:88px}
+body.th-bestrav{--red:#2f6fe0;--bg:#070b14;--card:#0f1626;--bd:#22304d;--gray:#1d2942}
+body.th-bestrav .app-logo{display:none}
+body.th-bestrav .bt-logo{display:block}
+body.th-bestrav .hero{background:linear-gradient(135deg,#17315f 0%,#0f1d3a 60%,#0b1324 100%);box-shadow:0 20px 50px rgba(47,111,224,.22)}
+body.th-bestrav .hero::after{content:"";position:absolute;left:34px;right:34px;bottom:0;height:4px;border-radius:4px;background:linear-gradient(90deg,#d9622b 33%,#9ccc3c 33% 66%,#4cc4dc 66%)}
+body.th-bestrav .btn.red,body.th-bestrav .subs button.on{background:linear-gradient(180deg,#3b7ef0,#2259c4)}
+body.th-bestrav .subs button.on{box-shadow:0 8px 22px rgba(47,111,224,.35)}
+body.th-bestrav .subs button,body.th-bestrav .srch,body.th-bestrav .det,body.th-bestrav .empty{background-color:var(--card);border-color:var(--bd)}
+body.th-bestrav .subs button.on{border-color:transparent}
+body.th-bestrav .bar:not(.done):not(.rej):not(.closed):not(.incomplete){background:linear-gradient(180deg,#152036,#0f1626);border-top-color:var(--bd);border-right-color:var(--bd);border-bottom-color:var(--bd)}
 </style>
 </head>
 <body>
@@ -312,6 +325,7 @@ main{position:relative;z-index:2;margin-top:-44px;padding-top:0}
         <h1>Gestion des dérangements</h1>
         <p id="today"></p>
       </div>
+      <img class="bt-logo" alt="Bestrav" src="logo-bestrav.png">
       <div class="app-logo" aria-label="Logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9a10 10 0 0 1 14 0"/><path d="M8 12.5a6 6 0 0 1 8 0"/><circle cx="12" cy="16.5" r="1.4" fill="currentColor"/><path d="M12 18v3"/></svg></div>
     </div>
     <div class="hero-bar">
@@ -779,6 +793,10 @@ function clearSession(){
 }
 function applyHeader(){
   const u=S.user;
+  const bt=!!(u&&(u.role==='enr'||u.role==='tech'));   // thème Bestrav : jamais pour IAM
+  document.body.classList.toggle('th-bestrav',bt);
+  $('.kicker').textContent=bt?'BESTRAV':'MAROC TELECOM';
+  document.querySelector('meta[name="theme-color"]').content=bt?'#0f1d3a':'#000000';
   $('#who').textContent=u?ROLE[u.role]+' · '+u.name:'';
   $('#logout').classList.toggle('hide',!u);
   $('#change-password').classList.toggle('hide',!u);
