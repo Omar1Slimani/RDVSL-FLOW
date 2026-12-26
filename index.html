@@ -43,6 +43,7 @@ input[readonly]{opacity:.7}
 .bar.closed{background:#1b1b1d;color:#fff;border-left-color:var(--ok)}
 .bar.done .nd,.bar.rej .nd,.bar.closed .nd{color:#fff}
 .srch{display:flex;gap:8px;margin-bottom:14px}.srch input{flex:1}
+.sort-btn{flex:none;width:50px;border:1px solid var(--bd);border-radius:14px;background:transparent;color:var(--mut);font:inherit;font-size:1.15rem;cursor:pointer}
 .qh{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;font-size:.9rem}
 .tw{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
 .dbar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
@@ -314,6 +315,70 @@ body.th-bestrav .subs button.on{box-shadow:0 8px 22px rgba(47,111,224,.35)}
 body.th-bestrav .subs button,body.th-bestrav .srch,body.th-bestrav .det,body.th-bestrav .empty{background-color:var(--card);border-color:var(--bd)}
 body.th-bestrav .subs button.on{border-color:transparent}
 body.th-bestrav .bar:not(.done):not(.rej):not(.closed):not(.incomplete){background:linear-gradient(180deg,#152036,#0f1626);border-top-color:var(--bd);border-right-color:var(--bd);border-bottom-color:var(--bd)}
+/* ===== Interface Administration (administrateur uniquement) ===== */
+.adm-sec{margin-bottom:14px}
+.adm-sec>h2{font-size:1rem;margin:0 0 10px}
+.adm-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.adm-count{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.adm-count b{display:block;font-size:1.3rem}
+.adm-count span{color:var(--mut);font-size:.72rem;text-transform:uppercase;letter-spacing:.3px}
+.adm-user{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.adm-user h3{margin:0 0 2px;font-size:.98rem;overflow-wrap:anywhere}
+.adm-meta{color:var(--mut);font-size:.82rem;line-height:1.6;overflow-wrap:anywhere}
+.adm-tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.72rem;font-weight:700;background:var(--gray);color:var(--tx);margin-right:4px}
+.adm-tag.active{background:var(--ok);color:#fff}
+.adm-tag.pending{background:#f59e0b;color:#302000}
+.adm-tag.disabled{background:var(--red);color:#fff}
+.adm-tag.admin{background:#000;color:#fff;border:1px solid var(--red)}
+.adm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.adm-acts .btn{flex:1 1 auto}
+.adm-ev{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;margin-bottom:7px;font-size:.83rem;line-height:1.55;overflow-wrap:anywhere}
+.adm-ev .mut{font-size:.76rem}
+.adm-code{font-size:1.35rem;font-weight:800;letter-spacing:2px;text-align:center;padding:16px;background:var(--bg);border:1px dashed var(--red);border-radius:12px;margin:12px 0;user-select:all;overflow-wrap:anywhere}
+/* Administration : tableau de bord */
+body.adm-on .srch,body.adm-on #q-res{display:none}
+#adm-root{--p:#141417;--l:#27272d}
+#adm-root svg.ic{width:18px;height:18px;flex:none}
+.adm-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;margin-bottom:14px;background:var(--p);border:1px solid var(--l);border-radius:18px}
+.adm-nav button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;border:0;border-radius:13px;background:none;color:var(--mut);font:inherit;font-size:.76rem;font-weight:600;cursor:pointer}
+.adm-nav button.on{background:var(--red);color:#fff}
+#adm-root .card,.adm-box{background:var(--p);border:1px solid var(--l);border-radius:18px;padding:16px;margin-bottom:12px}
+#adm-root h2{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:.98rem}
+#adm-root h2 svg{color:var(--red)}
+#adm-root label{text-transform:none;letter-spacing:0;font-size:.84rem}
+#adm-root .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--l);border-radius:18px;background:var(--p);color:var(--tx);font:inherit;text-align:left}
+.kpi i{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.kpi b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:.78rem}
+button.kpi{cursor:pointer}
+.two{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.donut{display:flex;align-items:center;gap:18px}.donut>svg{width:132px;flex:none}
+.leg{flex:1;font-size:.84rem}.leg div{display:flex;align-items:center;gap:8px;padding:3px 0}.leg i,.flow i{width:10px;height:10px;border-radius:3px;background:var(--c)}.leg b{margin-left:auto}
+.hbar{margin-bottom:12px;font-size:.84rem}.hbar div{display:flex;justify-content:space-between;margin-bottom:5px}
+.hbar u{display:block;height:9px;border-radius:9px;background:var(--l);text-decoration:none;overflow:hidden}.hbar u i{display:block;height:100%;background:var(--c);border-radius:9px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:130px}
+.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.72rem;color:var(--mut);gap:4px}
+.cols i{width:100%;max-width:34px;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(#ff4357,#a80015)}
+.flow{display:flex;align-items:center;gap:4px}
+.flow>div{flex:1;min-width:0;text-align:center;padding:10px 2px;border-radius:13px;border:1px solid var(--l);border-top:3px solid var(--c);font-size:.7rem;color:var(--mut)}
+.flow b{display:block;font-size:1.25rem;color:var(--tx)}.flow>span{color:var(--mut)}
+.adm-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.adm-chips button{border:1px solid var(--l);border-radius:99px;padding:6px 12px;background:none;color:var(--mut);font:inherit;font-size:.82rem;cursor:pointer}
+.adm-chips button.on{background:var(--tx);color:#000}
+.adm-user{background:var(--p);border-color:var(--l);border-radius:16px}
+details.adm-user{padding:0}
+details.adm-user>summary{display:flex;align-items:center;gap:10px;padding:12px;list-style:none;cursor:pointer}
+details.adm-user>summary::-webkit-details-marker{display:none}
+.adm-av{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.adm-who{flex:1;min-width:0;overflow-wrap:anywhere}.adm-who b{display:block}.adm-who small{color:var(--mut)}
+.adm-body{padding:10px 12px 12px;border-top:1px solid var(--l)}
+.adm-new>summary{cursor:pointer;font-weight:700}
+.adm-steps{padding-left:20px;margin:0}.adm-steps li{margin-bottom:12px}.adm-steps .btn{display:flex;width:100%;margin-bottom:4px}
+#adm-root .adm-danger{border-color:#6b0f19}.adm-danger .btn{width:100%;margin-top:10px}
+.tl{display:flex;gap:12px;font-size:.84rem;overflow-wrap:anywhere}
+.tl>i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.tl>div{flex:1;min-width:0;padding-bottom:14px;border-bottom:1px solid var(--l);margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -340,7 +405,7 @@ body.th-bestrav .bar:not(.done):not(.rej):not(.closed):not(.incomplete){backgrou
 </header>
 
 <main>
-  <div class="srch"><input id="q" maxlength="64" inputmode="text" autocomplete="off" placeholder="Rechercher un ND"><button class="btn red" id="q-go">Chercher</button></div>
+  <div class="srch"><input id="q" maxlength="64" inputmode="text" autocomplete="off" placeholder="Rechercher dans mes non traités "><button class="btn red" id="q-go">Chercher</button><button class="sort-btn" id="sort-toggle" type="button" title="Tri : plus récents d'abord" aria-label="Inverser le tri des tickets">↓</button></div>
   <div id="q-res"></div>
   <div class="subs" id="subs"></div>
   <div id="list"></div>
@@ -464,6 +529,7 @@ body.th-bestrav .bar:not(.done):not(.rej):not(.closed):not(.incomplete){backgrou
   <label>Port</label><select id="f-port"></select>
   <label>Deux derniers chiffres (ex : 11-10)</label><input id="f-suf" maxlength="20" placeholder="11-10">
   <label>Type</label><select id="f-type"><option value="moyen">Moyen</option><option value="urgent">Urgent</option></select>
+  <label>Produit (optionnel)</label><select id="f-produit"><option value="">— Aucun —</option><option value="FIXE">FIXE</option><option value="ADSL-IAM">ADSL-IAM</option><option value="ADSL-DEG">ADSL-DEG</option></select>
   <div id="f-special-box">
   <label>Type spécial (optionnel)</label><select id="f-special"><option value="">— Aucun (détection automatique) —</option><option value="sna">SNA</option><option value="repete">Répété</option></select>
   <div id="f-special-date-box" class="hide"><label id="f-special-date-label">Date de mise en service</label><input id="f-special-date" type="date"></div>
@@ -495,6 +561,15 @@ body.th-bestrav .bar:not(.done):not(.rej):not(.closed):not(.incomplete){backgrou
   <input id="cp-new2" type="password" maxlength="128" autocomplete="new-password">
   <div class="err" id="cp-msg" role="alert" aria-live="polite"></div>
   <div class="row" style="margin-top:16px"><button class="btn sec" id="cp-cancel" type="button">Annuler</button><button class="btn red" id="cp-save" type="button">Modifier</button></div>
+</div></div>
+
+<!-- Code d'activation : affiché une seule fois à l'administrateur -->
+<div class="ov" id="ov-admin-code"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ac-title">
+  <b id="ac-title">Code d'activation</b>
+  <p class="mut" id="ac-who"></p>
+  <div class="adm-code" id="ac-code"></div>
+  <p class="mut" id="ac-note"></p>
+  <div class="row" style="margin-top:14px"><button class="btn sec" id="ac-copy" type="button">Copier le code</button><button class="btn red" id="ac-close" type="button">Fermer</button></div>
 </div></div>
 
 <script src="cordova.js"></script>
@@ -535,7 +610,7 @@ MHOU-TA-KSARKBIRORMVAL:1-0-12-11
 MNOT-KS-BASATINE:1-1-5-35
 MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
 const MOTIFS=['----','client bien connecte','contact errone','client injoignable','RDV','configuration routeur','normalisation pc','changement rj11','routeur défectueux','problème appareil fix','file isolé sur pc','file isolé sur transport','file isolé sur distribution','problème ip','problème navigation','port mauvaise','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','changement paire de distribution','changement branchement client','problème manchon','pc degrade'];
-const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave'};
+const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave',admin:'Administrateur'};
 
 const $=s=>document.querySelector(s);
 function load(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -721,6 +796,7 @@ function applyLocal(t,p){
     else t.result={transport:r.transport,pc:r.pc,motif:r.motif,comment:r.resultComment,at:Date.now()};   // affichage local seulement : le serveur génère le vrai resultAt
     delete r.transport;delete r.pc;delete r.motif;delete r.resultAt;delete r.resultComment;
   }
+  delete r.specialType;delete r.specialDate;
   if(p.status==='assigned'||p.status==='new'){t.result=null;t.validatedAt=null}   // le serveur efface l'ancien résultat à l'assignation / récupération
   Object.assign(t,r);
 }
@@ -789,7 +865,7 @@ document.querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{
 function clearSession(){
   ocrReset(); // Efface les images et propositions OCR lors du changement de session.
   ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{sessionStorage.removeItem(k)}catch(e){}});
-  S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;
+  S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;admReset();
 }
 function applyHeader(){
   const u=S.user;
@@ -800,10 +876,10 @@ function applyHeader(){
   $('#who').textContent=u?ROLE[u.role]+' · '+u.name:'';
   $('#logout').classList.toggle('hide',!u);
   $('#change-password').classList.toggle('hide',!u);
-  $('#b-new').classList.toggle('hide',!(u&&u.role==='iam'));
+  $('#b-new').classList.toggle('hide',!(u&&(u.role==='iam'||u.role==='admin')));
 }
 function showLogin(msg){
-  clearSession();applyHeader();
+  clearSession();applyHeader();document.body.classList.remove('adm-on');
   $('#list').innerHTML='';$('#subs').innerHTML='';$('#sync').textContent='';$('#q-res').innerHTML='';$('#q').value='';
   document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));
   $('#w-id').value='';
@@ -936,6 +1012,7 @@ function ticketFields(t){
   }
   if(t.mesDate)fields.push(item('Date MES',formatMes(t.mesDate)));
   if(t.sna===true)fields.push(item('SNA','Oui'));
+  if(t.produit)fields.push(item('Produit',t.produit));
   if(t.editedAt)fields.push(item('Modifié le',fmt(t.editedAt)));
   if(t.assignedTo)fields.push(item('Technicien',t.assignedTo));
   if(t.result)fields.push(item('Transport',t.result.transport),item('PC',t.result.pc),
@@ -1007,8 +1084,8 @@ function ticket(t,sub,actions,force,closed){
 
 function build(t){
   const p=S.user.role,A=(a,l,c='')=>`<button class="btn sm ${c}" data-act="${a}">${l}</button>`;
-  if(t.status==='valide')return ticket(t,'✔ Validé le '+fmt(t.validatedAt)+(t.assignedTo?'<br>'+esc(t.assignedTo):''),'');
-  if(p==='iam'){
+  if(t.status==='valide')return ticket(t,'✔ Validé le '+fmt(t.validatedAt)+(t.assignedTo?'<br>'+esc(t.assignedTo):''),(S.user.role==='iam'||S.user.role==='admin')?A('edit','Modifier','sec'):'');
+  if(p==='iam'||p==='admin'){
     const s={new:'En attente orienteur',assigned:'Chez '+esc(t.assignedTo),done:'Traité — à valider',rejected:'Non validé — chez '+esc(t.assignedTo)}[t.status];
     return ticket(t,s,(t.status==='done'?A('valid','Validé','ok')+A('invalid','Non validé','red'):A('iclose','Clôturer','ok'))+A('edit',missingFields(t).length?'Compléter':'Modifier','sec')+A('del','Supprimer','red'));
   }
@@ -1027,17 +1104,27 @@ function build(t){
   return ticket(t,s,a);
 }
 
+/* Tri des tickets : ↓ plus récents d'abord (défaut), ↑ plus anciens d'abord.
+   Choix gardé sur ce téléphone. Concerne Non traités + Tableau de non
+   traités (copie/image suivent le même ordre) ; Traités garde son ordre. */
+let sortAsc=false;try{sortAsc=localStorage.getItem('dk_sort_asc')==='1'}catch(e){}
+const sortTickets=L=>[...L].sort((a,b)=>(sortAsc?1:-1)*((a.createdAt||0)-(b.createdAt||0)));
+function paintSortBtn(){const b=$('#sort-toggle');if(!b)return;b.textContent=sortAsc?'↑':'↓';b.title=sortAsc?'Tri : plus anciens d\'abord':'Tri : plus récents d\'abord'}
 function render(){
   if(!S.user)return;
+  paintSortBtn();
   applyHeader();
   const p=S.user.role,me=S.user.name;
-  let V=[...S.tickets].sort((a,b)=>b.createdAt-a.createdAt);
+  let V=sortTickets(S.tickets);
   if(p==='tech')V=V.filter(t=>t.assignedTo===me&&t.status!=='new');
   // "Traités" = clôturés AUJOURD'HUI seulement : la liste repart de zéro chaque jour
   const O=V.filter(t=>!isClosed(t)),C=V.filter(t=>isClosed(t)&&t.validatedAt&&sameDay(t.validatedAt));
   const tabBtn=(k,l,n)=>`<button data-s="${k}" class="${S.sub===k?'on':''}">${l}<span>${n}</span></button>`;
   $('#subs').innerHTML=tabBtn('open','Non traités',O.length)+tabBtn('closed','Traités',C.length)
-    +(p==='enr'?tabBtn('table','Tableau de non traités',O.length):'');   // orienteur : 3e vue tableau
+    +(p==='enr'?tabBtn('table','Tableau de non traités',O.length):'')   // orienteur : 3e vue tableau
+    +(p==='admin'?tabBtn('admin','Administration',ADM.users?ADM.users.length:0):'');
+  document.body.classList.toggle('adm-on',p==='admin'&&S.sub==='admin');
+  if(p==='admin'&&S.sub==='admin'){adminRender();return}
   if(p==='enr'&&S.sub==='table'){$('#list').innerHTML=openTableView(O);return}
   if(p==='enr'&&S.sub==='closed'){$('#list').innerHTML=dayView(C);return}   // orienteur : tableau du jour + navigation par date
   const L=S.sub==='open'?O:C;
@@ -1114,7 +1201,7 @@ function openStatus(t){
 // Mêmes informations que le détail du ticket, en colonnes de tableau.
 function openTableData(L){
   const head=['Nd','Contact','Port','Type','SNA','Répété','Date SNA / Répété','Commentaire IAM','Envoyé le','Clôturé le (Bestrave)','Statut','Technicien'];
-  const rows=[...L].sort((a,b)=>b.createdAt-a.createdAt).map(t=>[
+  const rows=sortTickets(L).map(t=>[
     (String(t.nd??'').trim()||'ND manquant')+(t.sna===true?' (SNA)':''),
     String(t.contact??'').trim()||'Non renseigné',
     String(t.port??'').trim()||'Non renseigné',
@@ -1136,7 +1223,7 @@ function openTableView(L){
   if(!ok)return bar+'<div class="empty">Aucun dérangement non traité.</div>';
   const {head,rows}=openTableData(L);
   const th=h=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${esc(h)}</th>`;
-  const sorted=[...L].sort((a,b)=>b.createdAt-a.createdAt);
+  const sorted=sortTickets(L);
   const body=rows.map((r,i)=>'<tr>'+r.map((v,j)=>`<td style="${TS}background:#fff;${j===7?'min-width:130px':j===2?'min-width:170px;overflow-wrap:anywhere;word-break:break-word':'white-space:nowrap'}">${esc(v)}</td>`).join('')
     +`<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(sorted[i])}</td></tr>`).join('');
   return bar+`<div class="tw" style="background:#fff"><table id="op-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head.map(th).join('')}<th class="copy-col" style="${TS}background:#e9e9ec">Copie</th></tr>${body}</table></div>`;
@@ -1333,11 +1420,20 @@ function openForm(t){
   }
   $('#f-port').value=m?m[1]:t?'':prefix(INDOOR[0]);
   $('#f-suf').value=m?m[2]:'';
-  $('#f-type').value=t?t.type:'moyen';$('#f-cm').value=t?t.comment:'';
-  // Type spécial : création seulement, commence toujours vide (détection automatique).
-  $('#f-special').value='';$('#f-special-date').value='';
-  $('#f-special-box').classList.toggle('hide',!!t);
-  $('#f-special-date-box').classList.add('hide');
+  $('#f-type').value=t?t.type:'moyen';$('#f-cm').value=t?t.comment:'';$('#f-produit').value=t?(t.produit||''):'';
+  // Type spécial : création (vide = détection automatique) ET modification
+  // (pré-rempli avec l'état actuel du ticket, modifiable ou retirable).
+  const spType=t?(t.sna===true?'sna':t.repeatFrom?'repete':''):'';
+  let spDate='';
+  if(spType==='sna'&&t.mesDate){const m=String(t.mesDate).trim();
+    if(/^\d{4}-\d{2}-\d{2}/.test(m))spDate=m.slice(0,10);
+    else if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(m)){const p=m.split('/');spDate=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')}}
+  if(spType==='repete'&&t.repeatFrom){const d=new Date(Number(t.repeatFrom)||t.repeatFrom);
+    if(!isNaN(d))spDate=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+  $('#f-special').value=spType;$('#f-special-date').value=spDate;
+  $('#f-special').options[0].textContent=t?'— Aucun —':'— Aucun (détection automatique) —';
+  $('#f-special-date-label').textContent=spType==='repete'?'Date du dernier traitement (répété)':'Date de mise en service';
+  $('#f-special-date-box').classList.toggle('hide',!spType);
   $('#f-err').textContent='';$('#ov-form').classList.add('on');
 }
 function openRes(t,edit,mode){
@@ -1364,7 +1460,7 @@ let ocrUseLocal=false;
 const O={files:[],urls:[],texts:[],rows:[],blocks:[],pools:{nd:[],contact:[],port:[]},running:false,sending:false,run:0};
 let ocrLibPromise=null;
 const ocrUnique=a=>[...new Set(a.filter(Boolean))];
-const ocrIam=()=>!!(S.user&&S.user.role==='iam'&&S.token);
+const ocrIam=()=>!!(S.user&&(S.user.role==='iam'||S.user.role==='admin')&&S.token);
 function ocrStatus(msg){$('#ocr-status').textContent=msg||''}
 function ocrRevoke(){O.urls.forEach(u=>URL.revokeObjectURL(u));O.urls=[]}
 function ocrReset(){
@@ -1910,7 +2006,7 @@ function setImportBusy(v){
   $('#i-send').disabled=v||!importPreview||(!importPreview.rows.length&&!importPreview.updates);
 }
 async function loadImport(){
-  if(importBusy||!S.user||S.user.role!=='iam')return;
+  if(importBusy||!S.user||!(S.user.role==='iam'||S.user.role==='admin'))return;
   importPreview=null;
   $('#i-summary').textContent='Lecture de la feuille IMPORT...';
   $('#i-warning').innerHTML='';$('#i-rows').innerHTML='';$('#i-status').textContent='';
@@ -1922,7 +2018,7 @@ async function loadImport(){
     if(!r.success)throw new Error(r.message||'Import impossible.');
     importPreview=r;
     const incomplete=r.rows.filter(t=>missingFields(t).length).length;
-    $('#i-summary').textContent=r.rows.length+' nouveau(x) ticket(s) • '+incomplete+' incomplet(s) • '+r.rows.filter(t=>t.repeatFrom).length+' répété(s) • '+r.rows.filter(t=>t.sna===true).length+' SNA • '+r.updates+' à compléter automatiquement • '+r.skipped+' doublon(s) ou ticket(s) déjà enregistré(s).';
+    $('#i-summary').textContent=r.rows.length+' nouveau(x) ticket(s) • '+incomplete+' incomplet(s) • '+r.rows.filter(t=>t.repeatFrom).length+' répété(s) • '+r.rows.filter(t=>t.sna===true).length+' SNA • '+r.updates+' à compléter automatiquement • '+r.skipped+' doublon(s) ou ticket(s) déjà enregistré(s)'+(r.skippedExisting?' (dont '+r.skippedExisting+' ND déjà présent(s), gardé(s) tel(s) quel(s))':'')+'.';
     if(r.missingColumns.length)$('#i-warning').innerHTML='<div class="import-warning">Colonnes absentes de la feuille : '+esc(r.missingColumns.map(k=>importLabels[k]).join(', '))+'. Les informations correspondantes resteront vides.</div>';
     $('#i-rows').innerHTML=r.rows.map((t,i)=>{
       const m=missingFields(t);
@@ -1942,7 +2038,7 @@ async function loadImport(){
 $('#i-reload').onclick=loadImport;
 $('#i-cancel').onclick=()=>{if(!importBusy)$('#ov-import').classList.remove('on')};
 $('#i-send').onclick=async()=>{
-  if(importBusy||!importPreview||!S.user||S.user.role!=='iam')return;
+  if(importBusy||!importPreview||!S.user||!(S.user.role==='iam'||S.user.role==='admin'))return;
   const prev=importPreview, token=S.token;
   const entries=[...document.querySelectorAll('[data-import-index]')].map(el=>{
     const row=prev.rows[Number(el.dataset.importIndex)];
@@ -1954,7 +2050,7 @@ $('#i-send').onclick=async()=>{
     if(token!==S.token)return;
     if(!r.success)throw new Error(r.message||'Import impossible.');
     importPreview=null;$('#i-rows').innerHTML='';$('#i-warning').innerHTML='';$('#i-status').textContent='';
-    $('#i-summary').textContent='Import terminé : '+r.created+' ticket(s) créé(s), dont '+r.incomplete+' incomplet(s), '+(r.sna??0)+' SNA. '+r.updated+' ticket(s) complété(s). '+r.skipped+' doublon(s) / déjà enregistré(s).';
+    $('#i-summary').textContent='Import terminé : '+r.created+' ticket(s) créé(s), dont '+r.incomplete+' incomplet(s), '+(r.sna??0)+' SNA. '+r.updated+' ticket(s) complété(s). '+r.skipped+' doublon(s) / déjà enregistré(s)'+(r.skippedExisting?' (dont '+r.skippedExisting+' ND déjà présent(s), gardé(s) tel(s) quel(s))':'')+'.';
     $('#i-send').textContent='Import terminé';S.sub='open';lastSnap='';setSync('ok');
   }catch(e){
     if(token===S.token){$('#i-status').textContent=(e.message||'Erreur de connexion.')+' Rechargez l’aperçu avant de réessayer.';setSync('err',e.message)}
@@ -1978,19 +2074,22 @@ $('#f-send').onclick=()=>{
   if(!/^\d{6,12}$/.test(nd)&&!(allowMissing&&(!nd||(/^[a-z0-9][a-z0-9._-]{2,63}$/i.test(nd)&&/[a-z]/i.test(nd)))))return e.textContent='Nd invalide.';
   if(!/^\d{6,12}$/.test(ct)&&!(allowMissing&&!ct))return e.textContent='Contact invalide.';
   if((pre||suf||!allowMissing)&&(!pre||!/^\d+-\d+$/.test(suf)))return e.textContent='Sélectionnez un port et entrez ses 2 derniers chiffres (ex : 11-10), ou laissez les deux champs vides pour un ticket importé.';
-  const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim()};
+  const d={nd,contact:ct,port:pre?pre+suf:'',type:$('#f-type').value,comment:$('#f-cm').value.trim(),produit:$('#f-produit').value};
   // Choix manuel SNA/Répété (création seulement) : remplace la détection automatique.
   // Laissé vide : rien n'est envoyé, le serveur détecte tout seul comme avant.
-  if(!editId&&$('#f-special').value){
+  if($('#f-special').value){
     const sd=$('#f-special-date').value;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(sd))return e.textContent='Choisissez la date du type spécial (SNA / Répété), ou laissez le type spécial vide.';
     d.specialType=$('#f-special').value;d.specialDate=sd;
-  }
+  }else if(editId){d.specialType='';d.specialDate=''}   // modification : Aucun = retirer le marquage
   ['#ov-form','#ov-mode','#ov-manual','#ov-ocr'].forEach(sel=>$(sel).classList.remove('on'));if(!editId)ocrReset();S.sub='open';
   if(!editId){clearSearch();closeMenu();pick=null;window.scrollTo(0,0)}
   if(editId){
     const cur=get(editId);cur.editedAt=Date.now();   // affichage local seulement : le serveur génère le vrai editedAt
-    patchTicket(cur,{...d});
+    cur.sna=d.specialType==='sna';cur.mesDate=d.specialType==='sna'?d.specialDate:'';
+    cur.repeatFrom=d.specialType==='repete'?Date.parse(d.specialDate+'T12:00:00Z'):null;   // affichage local seulement : le serveur génère le vrai editedAt
+    if(cur.status==='valide')patchTicket(cur,{produit:d.produit});   // ticket valide : seul le produit reste modifiable (compte Situation suit)
+    else patchTicket(cur,{...d});
   }else{
     const requestId='req-'+Date.now()+'-'+Math.random().toString(36).slice(2,12);
     const t={id:'tmp-'+requestId,...d,sna:d.specialType==='sna',mesDate:d.specialType==='sna'?d.specialDate:'',repeatFrom:d.specialType==='repete'?Date.parse(d.specialDate+'T12:00:00Z'):null,status:'new',createdAt:Date.now(),editedAt:null,assignedTo:null,result:null,validatedAt:null};
@@ -2010,9 +2109,19 @@ $('#m-ok').onclick=()=>{
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
 $('#list').addEventListener('change',e=>{if(e.target.id==='d-pick'&&e.target.value)setDay(e.target.value)});
+$('#sort-toggle').onclick=()=>{sortAsc=!sortAsc;try{localStorage.setItem('dk_sort_asc',sortAsc?'1':'0')}catch(e){}render()};
 $('#subs').onclick=e=>{const s=e.target.closest('[data-s]');if(s){S.sub=s.dataset.s;clearSearch();searchPlaceholder();render()}};
 
 $('#list').addEventListener('click',e=>{
+  const admBtn=e.target.closest('[data-adm]');
+  if(admBtn){
+    const act=admBtn.dataset.adm;
+    if(act==='refresh'){ADM.loaded=false;ADM.tried=false;ADM.events=null;admLoad()}
+    else if(act==='audit-all')admLoadEvents('');
+    else if(act==='events'){admLoadEvents(admBtn.dataset.key);admTab('log');$('#adm-nav').scrollIntoView()}
+    else admAction(act,admBtn.dataset.key,admBtn.dataset.id);
+    return;
+  }
   const el=e.target.closest('[data-act]');if(!el)return;
   const a0=el.dataset.act;   // barre de date + copie du tableau (orienteur)
   if(a0==='dprev')return setDay(shiftDay(S.day||todayKey(),-1));
@@ -2043,16 +2152,26 @@ $('#list').addEventListener('click',e=>{
 });
 
 /* ===================== Recherche ND partielle ===================== */
-/* Non traités (et Tableau de non traités) : recherche LOCALE partielle sur
-   les tickets déjà dans l'interface. Traités : recherche dans le TABLEAU
-   (historique serveur searchTicket + tickets du jour), partielle aussi.
-   Partielle = le texte tapé peut être le début, le milieu ou la fin du ND
-   (ex : 92, 9291), pas besoin du ND complet. */
+/* Règles Omar 2026-12-25 23:42 (correction finale, remplace celle de 23:04) :
+   - Non traités : recherche UNIQUEMENT dans les tickets présents dans
+     cette interface Non traités (même périmètre que la liste affichée :
+     orienteur/IAM = leurs non traités, Bestrave = ses tickets assignés
+     non traités). Rien du tableau, rien d'une autre interface, pas
+     d'appel serveur.
+   - Traités : recherche COMPLÈTE dans le TABLEAU (serveur searchTicket)
+     sur les tickets terminés : statut "done" (terminé, en attente de
+     validation) et "valide". Exclus : new/assigned/rejected/deleted.
+     Même recherche pour les 3 rôles (Bestrave inclus). Lecture seule.
+   - Tableau de non traités (orienteur) : recherche locale inchangée sur
+     les non traités affichés.
+   Partielle dans les deux cas = le texte tapé peut être le début, le
+   milieu ou la fin du ND (ex : 05 -> tous les ND contenant 05), minimum
+   2 chiffres, pas besoin du ND complet. Résultats fermés. */
 let qSeq=0,qTimer=null;
 const ndPartial=(nd,q)=>String(nd??'').replace(/\D/g,'').includes(String(q).replace(/\D/g,''))&&String(q).replace(/\D/g,'').length>0;
 function clearSearch(){qSeq++;clearTimeout(qTimer);$('#q').value='';$('#q-res').innerHTML=''}
 function searchPlaceholder(){
-  $('#q').placeholder=S.sub==='closed'?'Rechercher dans le tableau ':'Rechercher un ticket ';
+  $('#q').placeholder=S.sub==='closed'?'Rechercher dans le tableau (terminés) ':S.sub==='open'?'Rechercher dans mes non traités ':'Rechercher un ticket ';
 }
 function showSearchResults(v,list,source){
   const box=$('#q-res');
@@ -2061,25 +2180,278 @@ function showSearchResults(v,list,source){
     ?head+list.map(t=>ticket(t,statusText(t),'',false,true)).join('') // résultats de recherche : toujours fermés, l'utilisateur ouvre celui qu'il veut+'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">'
     :head+'<div class="empty" style="margin-bottom:14px">Aucun ticket trouvé pour ce ND.</div>';
 }
+
+/* ===================== Interface Administration =====================
+   Visible uniquement pour le compte administrateur unique. Toutes les
+   actions sont revérifiées côté serveur (rôle relu depuis la session) :
+   cacher cet écran ne protège rien, le backend refuse les non-admins.
+   Le code d'activation reçu du serveur n'est affiché qu'une fois, dans
+   une fenêtre, et n'est jamais enregistré (ni sessionStorage ni cache). */
+const ADM_ACTIONS={login_success:'Connexion',login_failed:'Échec de connexion',logout:'Déconnexion',setup_success:'Activation réussie',setup_failed:'Échec d’activation',change_password_success:'Mot de passe modifié',change_password_failed:'Échec de changement de mot de passe',create_account:'Compte créé',issue_activation_code:'Code d’activation généré',reset_account:'Compte réinitialisé',revoke_sessions:'Sessions fermées',disable_account:'Compte désactivé',enable_account:'Compte réactivé',admin_action_denied:'Action admin refusée',admin_list_users:'Liste des comptes consultée',admin_audit_view:'Journal consulté',sync_users:'Utilisateurs synchronisés',create_ticket:'Ticket créé',update_ticket:'Ticket modifié',delete_ticket:'Ticket supprimé',restore_ticket:'Ticket restauré',purge_deleted:'Tickets supprimés purgés',search_ticket:'Recherche de ticket',prepare_import:'Import préparé',preview_import:'Aperçu d’import',import_all:'Import effectué',purge_source:'SOURCE purgée',push_sent:'Notification envoyée',push_failed:'Échec de notification',push_skipped:'Notification ignorée'};
+const ADM={tab:'home',status:'',badOnly:false,shown:30,open:new Set(),users:null,counts:null,deleted:[],events:null,eventsFor:'',filter:'',busy:false,loaded:false,tried:false};
+function admReset(){ADM.users=null;ADM.counts=null;ADM.deleted=[];ADM.events=null;ADM.eventsFor='';ADM.filter='';ADM.busy=false;ADM.loaded=false;ADM.tried=false;
+  ADM.tab='home';ADM.status='';ADM.badOnly=false;ADM.shown=30;ADM.open.clear();
+  const c=$('#ac-code');if(c)c.textContent='';const ov=$('#ov-admin-code');if(ov)ov.classList.remove('on');}
+const admRoleLabel=r=>ROLE[r]||r;
+const admStatusLabel=u=>u.status==='disabled'?'Désactivé':u.status==='pending'?'En attente d’activation':'Actif';
+function admFmtDate(v){if(!v)return'—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+function adminRender(){
+  // Squelette construit une seule fois : les synchronisations tickets
+  // (toutes les 10 s) ne doivent pas effacer le formulaire en cours.
+  if(!$('#adm-root')){
+    $('#list').innerHTML=`<div id="adm-root">
+    <nav class="adm-nav" id="adm-nav"></nav>
+    <div class="err" id="adm-err" role="alert" aria-live="polite"></div>
+    <div data-pane="home"><section class="adm-sec"><div id="adm-counts"><div class="empty">Chargement…</div></div>
+      <div class="adm-acts"><button class="btn sec sm" data-adm="refresh">${admIc('refresh')}Actualiser</button>
+      <button class="btn sec sm" data-adm="sync-users">${admIc('users')}Synchroniser les utilisateurs</button></div></section></div>
+    <div data-pane="users">
+    <details class="adm-sec card adm-new"><summary>+ Créer un compte</summary>
+      <label for="adm-new-role">Rôle</label>
+      <select id="adm-new-role"><option value="enr">Orienteur</option><option value="tech">Technicien Bestrave</option><option value="iam">Technicien IAM</option></select>
+      <label for="adm-new-id">Identifiant (sans espace, ex : prenom.nom)</label>
+      <input id="adm-new-id" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="prenom.nom">
+      <label for="adm-new-name">Nom affiché</label>
+      <input id="adm-new-name" maxlength="80" autocomplete="off" placeholder="Prénom Nom">
+      <div class="err" id="adm-create-err" role="alert" aria-live="polite"></div>
+      <button class="btn red" id="adm-create" type="button" style="width:100%;margin-top:8px">Créer le compte et générer le code</button>
+      <p class="mut">La personne reçoit l’identifiant et le code d’activation (valable 48 h, usage unique), puis choisit son mot de passe via « Première connexion / mot de passe oublié ».</p></details>
+    <section class="adm-sec">
+      <input id="adm-filter" maxlength="64" autocomplete="off" aria-label="Rechercher un utilisateur" placeholder="Rechercher (nom, identifiant, rôle)">
+      <div class="adm-chips" id="adm-chips"></div>
+      <div id="adm-users"><div class="empty">Chargement…</div></div></section></div>
+    <div data-pane="tools">
+    <section class="adm-sec card"><h2>${admIc('upload')}Import du tableau</h2>
+      <ol class="adm-steps">
+        <li><button class="btn sec sm" data-adm="prepare-import">${admIc('refresh')}Préparer IMPORT</button><span class="mut">Copie la feuille SOURCE vers IMPORT.</span></li>
+        <li><button class="btn red sm" data-adm="open-import">${admIc('upload')}Importer le tableau</button><span class="mut">Aperçu des lignes, puis création des tickets.</span></li>
+        <li><button class="btn sec sm" data-adm="purge-source">${admIc('trash')}Purger SOURCE</button><span class="mut">Seulement après avoir vérifié l’import.</span></li>
+      </ol></section>
+    <section class="adm-sec"><h2>${admIc('trash')}Tickets supprimés</h2><div id="adm-deleted"><div class="empty">Chargement…</div></div></section>
+    <section class="adm-sec card adm-danger"><h2>${admIc('lock')}Zone sensible</h2><span class="mut">La purge efface définitivement tous les tickets supprimés.</span>
+      <button class="btn red sm" data-adm="purge-deleted">${admIc('trash')}Purger définitivement</button></section></div>
+    <div data-pane="log"><section class="adm-sec"><h2 id="adm-events-title">Journal d’activité</h2>
+      <div class="adm-chips" id="adm-log-chips"></div>
+      <div id="adm-events"><div class="empty">Chargement…</div></div></section></div>
+    </div>`;
+    $('#adm-nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)admTab(b.dataset.tab)};
+    $('#adm-chips').onclick=e=>{const b=e.target.closest('[data-st]');if(b){ADM.status=b.dataset.st;admRenderUsers()}};
+    $('#adm-log-chips').onclick=e=>{const b=e.target.closest('[data-bad]');if(b){ADM.badOnly=b.dataset.bad==='1';ADM.shown=30;admRenderEvents()}};
+    $('#adm-events').addEventListener('click',e=>{if(e.target.closest('[data-more]')){ADM.shown+=30;admRenderEvents()}});
+    // « toggle » ne remonte pas : capture, pour garder les fiches ouvertes entre deux synchronisations
+    $('#adm-users').addEventListener('toggle',e=>{const k=e.target.dataset.u;if(k)e.target.open?ADM.open.add(k):ADM.open.delete(k)},true);
+    $('#adm-counts').onclick=e=>{const b=e.target.closest('[data-go]');if(b)admTab(b.dataset.go)};
+    $('#adm-filter').value=ADM.filter;
+    admTab(ADM.tab);
+    $('#adm-create').onclick=admCreate;
+    $('#adm-filter').addEventListener('input',e=>{ADM.filter=e.target.value.trim().toLowerCase();admRenderUsers()});
+  }
+  if(!ADM.loaded&&!ADM.busy&&!ADM.tried)admLoad();
+  else{admRenderCounts();admRenderUsers();admRenderDeleted();admRenderEvents()}
+}
+const ADM_ICONS={home:'M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+tools:'M14.7 6.3a4 4 0 0 0-5.4 5.3L3 18l3 3 6.4-6.3a4 4 0 0 0 5.3-5.4l-2.5 2.5-3-3z',log:'M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',ticket:'M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6z',check:'M20 6 9 17l-5-5',x:'M18 6 6 18M6 6l12 12',
+refresh:'M20 11a8 8 0 1 0-2 6M20 4v7h-7',upload:'M12 16V4M7 9l5-5 5 5M4 20h16',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',key:'M14 10a5 5 0 1 0-4 4.9L12 17h3v3h3v-3l-4.5-4.5M7.5 8.5h.01',lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',exit:'M10 17l5-5-5-5M15 12H3M13 3h8v18h-8'};
+const admIc=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ADM_ICONS[k]||ADM_ICONS.log}"/></svg>`;
+function admTab(k){
+  ADM.tab=k;
+  document.querySelectorAll('#adm-root [data-pane]').forEach(p=>p.classList.toggle('hide',p.dataset.pane!==k));
+  admRenderNav();
+}
+function admRenderNav(){
+  const n=$('#adm-nav');if(!n)return;
+  n.innerHTML=[['home','Aperçu'],['users','Comptes'],['tools','Outils'],['log','Journal']]
+    .map(([k,l])=>`<button type="button" data-tab="${k}" class="${ADM.tab===k?'on':''}" aria-pressed="${ADM.tab===k}">${admIc(k)}${l}</button>`).join('');
+}
+function admErr(m){const e=$('#adm-err');if(e)e.textContent=m||''}
+async function admLoad(){
+  if(ADM.busy)return;ADM.busy=true;ADM.tried=true;admErr('');
+  try{
+    const r=await api({action:'adminListUsers'});
+    if(!r.success)throw new Error(r.message||'Chargement impossible.');
+    ADM.users=r.users;ADM.counts=r.ticketCounts;ADM.deleted=r.deletedTickets||[];ADM.loaded=true;
+    if(ADM.events===null)await admLoadEvents('');
+  }catch(e){admErr(e.message||'Connexion au serveur impossible.')}
+  finally{ADM.busy=false;if(S.sub==='admin'){admRenderCounts();admRenderUsers();admRenderDeleted();admRenderEvents();render()}}
+}
+function admRenderCounts(){
+  const box=$('#adm-counts');if(!box)return;
+  if(!ADM.counts){box.innerHTML='<div class="empty">Chargement…</div>';return}
+  const c=ADM.counts,u=ADM.users||[],v=k=>Number(c[k])||0;
+  const st=[['new','Nouveaux','#3b82f6'],['assigned','Assignés','#a855f7'],['done','À valider','#f59e0b'],['valide','Validés','#22c55e'],['rejected','Rejetés','#ff3b4e']];
+  const total=st.reduce((n,x)=>n+v(x[0]),0);
+  const kpi=(i,n,l,col,go)=>`<${go?`button type="button" data-go="${go}"`:'div'} class="kpi" style="--c:${col}"><i>${admIc(i)}</i><span><b>${n}</b><span>${l}</span></span></${go?'button':'div'}>`;
+  let acc=0;
+  const arcs=total?st.map(([k,,col])=>{const p=v(k)*100/total,o=25-acc;acc+=p;return p?`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${o}"/>`:''}).join(''):'';
+  const roles=[['iam','Techniciens IAM','#ff3b4e'],['enr','Orienteurs','#3b82f6'],['tech','Techniciens Bestrav','#f59e0b']].map(([r,l,col])=>[l,u.filter(x=>x.role===r).length,col]);
+  const max=Math.max(1,...roles.map(x=>x[1]));
+  const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{d,n:(ADM.events||[]).filter(e=>new Date(e.at).toDateString()===d.toDateString()).length}});
+  const top=Math.max(1,...days.map(x=>x.n));
+  const step=([k,l,col])=>`<div style="--c:${col}"><b>${v(k)}</b>${l}</div>`;
+  const h=`<div class="kpis">${kpi('ticket',total,'Tickets actifs','#3b82f6')}${kpi('check',v('done'),'À valider','#f59e0b')}${kpi('x',v('rejected'),'Rejetés','#ff3b4e')}${kpi('users',u.length,'Comptes','#22c55e','users')}</div>
+  <section class="adm-box"><h2>${admIc('ticket')}Parcours d’un ticket</h2><div class="flow">${st.slice(0,4).map(step).join('<span>›</span>')}</div>
+    <p class="mut">Rejetés : ${v('rejected')} · Supprimés : ${v('deleted')}</p></section>
+  <div class="two"><section class="adm-box"><h2>${admIc('home')}Répartition des tickets</h2><div class="donut">
+    <svg viewBox="0 0 42 42" role="img" aria-label="Répartition des tickets par statut"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#27272d" stroke-width="6"/>${arcs}<text x="21" y="23.5" text-anchor="middle" fill="currentColor" font-size="7.5" font-weight="700">${total}</text></svg>
+    <div class="leg">${st.map(([k,l,col])=>`<div style="--c:${col}"><i></i>${l}<b>${v(k)}</b></div>`).join('')}</div></div></section>
+  <section class="adm-box"><h2>${admIc('users')}Équipes</h2>${roles.map(([l,n,col])=>`<div class="hbar" style="--c:${col}"><div><span>${l}</span><b>${n}</b></div><u><i style="width:${n*100/max}%"></i></u></div>`).join('')}
+    <p class="mut">En attente : ${u.filter(x=>x.status==='pending').length} · Verrouillés : ${u.filter(x=>x.locked).length}</p></section></div>
+  <section class="adm-box"><h2>${admIc('log')}Activité sur 7 jours${ADM.eventsFor?' : '+esc(ADM.eventsFor):''}</h2><div class="cols">${days.map(x=>`<div><b>${x.n}</b><i style="height:${x.n*75/top}%"></i>${x.d.toLocaleDateString('fr-FR',{weekday:'short'})}</div>`).join('')}</div>
+    <p class="mut">Calculée sur les 100 derniers événements au maximum.</p></section>`;
+  if(box._h!==h){box._h=h;box.innerHTML=h}
+}
+function admUserCard(u){
+  const tags=`<span class="adm-tag ${u.status}">${admStatusLabel(u)}</span>`
+    +(u.isAdmin?'<span class="adm-tag admin">Administrateur unique</span>':'')
+    +(u.locked?'<span class="adm-tag disabled">Verrouillé</span>':'')
+    +(u.activationPending?'<span class="adm-tag pending">Code en cours</span>':'')
+    +(u.duplicate?'<span class="adm-tag disabled">Doublon dans Users</span>':'');
+  const meta=[`Identifiant : <b>${esc(u.key)}</b>`,`Rôle : ${esc(admRoleLabel(u.role))}`]
+    .concat(u.login&&u.login!==u.key?['Login : '+esc(u.login)]:[])
+    .concat(u.createdAt?['Activé le : '+esc(u.createdAt)]:[])
+    .concat(['Notifications push : '+(u.pushRegistered?'téléphone lié':'non lié')])
+    .concat(u.lastActivityAt?['Dernière activité : '+admFmtDate(u.lastActivityAt)+' ('+esc(u.lastActivityAction)+')']:['Dernière activité : —'])
+    .join('<br>');
+  const b=(act,label,cls='sec')=>`<button class="btn sm ${cls}" data-adm="${act}" data-key="${esc(u.key)}">${admIc({events:'log',revoke:'exit',enable:'check',disable:'lock',issue:'key',reset:'refresh'}[act])}${label}</button>`;
+  // Le compte administrateur ne peut pas être désactivé/réinitialisé ici.
+  const acts=u.isAdmin
+    ? b('events','Événements')+b('revoke','Fermer les sessions')
+    : b('events','Événements')
+      +(u.status==='disabled'?b('enable','Réactiver','ok'):b('disable','Désactiver','red'))
+      +b('issue','Nouveau code')+b('reset','Réinitialiser le mot de passe')
+      +b('revoke','Fermer les sessions');
+  const ini=String(u.name||u.key).split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+  return `<details class="adm-user" data-u="${esc(u.key)}"${ADM.open.has(String(u.key))?' open':''}><summary><span class="adm-av" style="--c:${({iam:'#ff5262',enr:'#60a5fa',tech:'#fbbf24'})[u.role]||'#d4d4d8'}">${esc(ini)}</span><span class="adm-who"><b>${esc(u.name)}</b><small>${esc(admRoleLabel(u.role))}</small></span><span>${tags}</span></summary><div class="adm-body"><div class="adm-meta">${meta}</div><div class="adm-acts">${acts}</div></div></details>`;
+}
+function admRenderUsers(){
+  const box=$('#adm-users');if(!box)return;
+  if(!ADM.users){box.innerHTML='<div class="empty">Chargement…</div>';return}
+  const f=ADM.filter;
+  const chips=[['','Tous'],['active','Actifs'],['pending','En attente'],['disabled','Désactivés']];
+  $('#adm-chips').innerHTML=chips.map(([k,l])=>`<button type="button" data-st="${k}" class="${ADM.status===k?'on':''}">${l} (${ADM.users.filter(u=>!k||u.status===k).length})</button>`).join('');
+  const list=ADM.users.filter(u=>(!ADM.status||u.status===ADM.status)&&(!f||(u.key+' '+u.name+' '+(u.login||'')+' '+admRoleLabel(u.role)).toLowerCase().includes(f)));
+  const h=list.length?list.map(admUserCard).join(''):'<div class="empty">Aucun utilisateur trouvé.</div>';
+  if(box._h!==h){box._h=h;box.innerHTML=h}   // pas de redessin inutile toutes les 10 s
+}
+function admRenderDeleted(){
+  const box=$('#adm-deleted');if(!box)return;
+  if(!ADM.loaded){box.innerHTML='<div class="empty">Chargement…</div>';return}
+  box.innerHTML=ADM.deleted.length?ADM.deleted.map(t=>`<div class="adm-ev"><b>${esc(t.nd||'ND manquant')}</b> · ${esc(t.contact||'—')} · ${esc(t.port||'—')}<br><span class="mut">Créé le ${admFmtDate(t.createdAt)} · supprimé/modifié le ${admFmtDate(t.editedAt)}</span><div class="adm-acts"><button class="btn sm sec" data-adm="restore" data-id="${esc(t.id)}">Restaurer</button></div></div>`).join('')
+    :'<div class="empty">Aucun ticket supprimé.</div>';
+}
+function admRenderEvents(){
+  const box=$('#adm-events'),title=$('#adm-events-title');if(!box)return;
+  if(title)title.innerHTML=admIc('log')+esc(ADM.eventsFor?'Activité de '+ADM.eventsFor:'Journal d’activité');
+  admRenderCounts();
+  const chip=(v,l)=>`<button type="button" data-bad="${v}" class="${ADM.badOnly===(v==='1')?'on':''}">${l}</button>`;
+  $('#adm-log-chips').innerHTML=chip('0','Tout')+chip('1','Échecs et refus')+(ADM.eventsFor?'<button type="button" data-adm="audit-all">Voir tous les comptes</button>':'');
+  if(ADM.events===null){box.innerHTML='<div class="empty">Chargement…</div>';return}
+  const bad=a=>/failed|denied/.test(a);
+  const L=ADM.events.filter(ev=>!ADM.badOnly||bad(ev.action));
+  box.innerHTML=L.length?L.slice(0,ADM.shown).map(ev=>{
+    const det=ev.details&&Object.keys(ev.details).length?esc(JSON.stringify(ev.details)):'';
+    const a=ev.action,k=bad(a)?'x':/login|logout|session/.test(a)?'exit':/ticket/.test(a)?'ticket':/account|users/.test(a)?'users':/password|code|setup/.test(a)?'key':/import|source/.test(a)?'upload':'log';
+    const col=bad(a)?'#ff3b4e':/success|create|enable|restore/.test(a)?'#22c55e':/delete|purge|disable/.test(a)?'#f59e0b':'#60a5fa';
+    return `<div class="tl" style="--c:${col}"><i>${admIc(k)}</i><div><b>${esc(ADM_ACTIONS[a]||a)}</b><br>${esc(ev.actor)} (${esc(admRoleLabel(ev.role))})<br><span class="mut">${admFmtDate(ev.at)}${ev.ticketId?' · ticket '+esc(ev.ticketId):''}${det?' · '+det:''}</span></div></div>`;
+  }).join('')+(L.length>ADM.shown?'<button type="button" class="btn sec sm" data-more style="width:100%">Afficher plus</button>':''):'<div class="empty">Aucun événement.</div>';
+}
+async function admLoadEvents(identifier){
+  try{
+    const r=await api({action:'adminAudit',identifier:identifier||'',limit:100});
+    if(!r.success)throw new Error(r.message||'Audit impossible.');
+    ADM.events=r.events;ADM.eventsFor=identifier||'';ADM.shown=30;
+  }catch(e){ADM.events=[];admErr(e.message||'Connexion au serveur impossible.')}
+  admRenderEvents();
+}
+function admShowCode(identifier,code,hours,note){
+  $('#ac-who').textContent='Identifiant : '+identifier;
+  $('#ac-code').textContent=code;
+  $('#ac-note').textContent=(note||'Donnez ce code uniquement à la personne concernée, en privé.')
+    +' Valable '+hours+' h, usage unique. Il ne sera plus affiché après fermeture.';
+  $('#ac-copy').textContent='Copier le code';
+  $('#ov-admin-code').classList.add('on');
+}
+$('#ac-close').onclick=()=>{$('#ac-code').textContent='';$('#ov-admin-code').classList.remove('on')};
+$('#ac-copy').onclick=async()=>{
+  const code=$('#ac-code').textContent;if(!code)return;
+  let ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(code);ok=true}}catch(e){}
+  if(!ok){try{ok=legacyCopyText(code)}catch(e){}}
+  $('#ac-copy').textContent=ok?'Copié':'Copie impossible';
+};
+async function admCreate(){
+  const role=$('#adm-new-role').value,id=$('#adm-new-id').value.trim().toLowerCase(),name=$('#adm-new-name').value.trim();
+  const err=$('#adm-create-err');err.textContent='';
+  if(!/^[a-z0-9][a-z0-9._-]{1,63}$/.test(id)){err.textContent='Identifiant invalide : 2 à 64 caractères, lettres/chiffres et . _ - uniquement, sans espace.';return}
+  if(name.length<2){err.textContent='Nom affiché invalide (2 caractères minimum).';return}
+  const btn=$('#adm-create');btn.disabled=true;
+  try{
+    const r=await api({action:'adminCreateAccount',role:role,identifier:id,name:name});
+    if(!r.success)throw new Error(r.message||'Création impossible.');
+    $('#adm-new-id').value='';$('#adm-new-name').value='';
+    admShowCode(r.identifier,r.activationCode,r.activationHours,
+      'Compte '+admRoleLabel(r.role)+' créé pour '+r.name+'. Donnez-lui l’identifiant et ce code, en privé.');
+    ADM.loaded=false;ADM.tried=false;admLoad();
+  }catch(e){err.textContent=e.message||'Connexion au serveur impossible.'}
+  finally{btn.disabled=false}
+}
+async function admAction(act,key,id){
+  const confirms={
+    disable:'Désactiver le compte '+key+' ? Il ne pourra plus se connecter (compte conservé).',
+    enable:'Réactiver le compte '+key+' ?',
+    issue:'Générer un nouveau code d’activation pour '+key+' ? L’ancien code ne marchera plus.',
+    reset:'Réinitialiser le mot de passe de '+key+' ? Son ancien mot de passe et ses sessions seront invalidés, et un nouveau code sera généré.',
+    revoke:'Fermer toutes les sessions de '+key+' ?',
+    'purge-source':'Purger la feuille SOURCE ? Le rapport brut sera effacé. Continuez uniquement après vérification de l’import.',
+    'purge-deleted':'Supprimer DÉFINITIVEMENT tous les tickets supprimés ? Cette action est irréversible.',
+    restore:'Restaurer ce ticket en statut « nouveau » ?'
+  };
+  if(confirms[act]&&!confirm(confirms[act]))return;
+  const actions={issue:'adminIssueCode',reset:'adminResetAccount',revoke:'adminRevokeSessions',
+    disable:'adminDisableAccount',enable:'adminEnableAccount','prepare-import':'adminPrepareImport',
+    'purge-source':'adminPurgeSource','sync-users':'adminSyncUsers','purge-deleted':'adminPurgeDeleted'};
+  try{
+    let r;
+    if(act==='restore')r=await api({action:'adminRestoreTicket',id:id});
+    else if(act==='open-import'){$('#ov-import').classList.add('on');loadImport();return}
+    else if(actions[act])r=await api({action:actions[act],identifier:key||''});
+    else return;
+    if(!r.success)throw new Error(r.message||'Action impossible.');
+    if(r.activationCode)admShowCode(r.identifier||key,r.activationCode,r.activationHours);
+    else alert(r.message||'OK');
+    ADM.loaded=false;ADM.tried=false;admLoad();lastSnap='';sync();
+  }catch(e){admErr(e.message||'Connexion au serveur impossible.');alert(e.message||'Connexion au serveur impossible.')}
+}
+
 async function doSearch(){
   const v=$('#q').value.trim(),box=$('#q-res');
   if(v.replace(/\D/g,'').length<2){box.innerHTML='<div class="empty" style="margin-bottom:14px">Tapez au moins 2 chiffres du ND.</div>';return}
   const my=++qSeq;
-  if(S.sub!=='closed'){
-    // Local : tickets déjà chargés dans l'interface (périmètre du rôle)
-    let V=[...S.tickets];
+  if(S.sub==='open'){
+    // Non traités : uniquement les tickets de CETTE interface, exactement
+    // le même périmètre que la liste Non traités affichée (voir render()) :
+    // Bestrave = ses tickets assignés, rien du tableau, pas d'appel serveur.
+    let V=sortTickets(S.tickets);
     if(S.user&&S.user.role==='tech')V=V.filter(t=>t.assignedTo===S.user.name&&t.status!=='new');
-    showSearchResults(v,V.filter(t=>ndPartial(t.nd,v)).sort((a,b)=>b.createdAt-a.createdAt),'local');
+    showSearchResults(v,V.filter(t=>!isClosed(t)&&ndPartial(t.nd,v)),'local');
     return;
   }
-  // Traités : recherche tableau (serveur) + tickets clôturés déjà chargés
+  if(S.sub==='table'){
+    // Tableau de non traités (orienteur) : locale, inchangée.
+    showSearchResults(v,sortTickets(S.tickets.filter(t=>!isClosed(t)&&t.status!=='deleted'&&ndPartial(t.nd,v))),'local');
+    return;
+  }
+  // Traités : recherche complète dans le tableau, tickets terminés
+  // uniquement (done + valide), même recherche pour les 3 rôles
+  // (Bestrave inclus), lecture seule (aucune action sur les résultats).
   box.innerHTML='<div class="mut" style="margin-bottom:14px">Recherche dans le tableau...</div>';
-  const local=[...(S.dayRows||[]),...S.tickets.filter(t=>isClosed(t))].filter(t=>ndPartial(t.nd,v));
+  const isTermine=t=>t.status==='done'||t.status==='valide';
+  const local=S.tickets.filter(t=>isTermine(t)&&ndPartial(t.nd,v));
   let remote=[];
   try{
     const r=await api({action:'searchTicket',nd:v});
     if(my!==qSeq||!S.token)return;
-    if(r&&r.success&&Array.isArray(r.tickets))remote=r.tickets.filter(t=>ndPartial(t.nd,v));
+    if(r&&r.success&&Array.isArray(r.tickets))remote=r.tickets.filter(t=>isTermine(t)&&ndPartial(t.nd,v));
   }catch(e){if(my!==qSeq)return}
   const seen=new Set(),merged=[];
   [...remote,...local].forEach(t=>{if(!seen.has(t.id)){seen.add(t.id);merged.push(t)}});
