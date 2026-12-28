@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo.png" type="image/png">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{color-scheme:dark;--red:#e2001a;--bg:#050505;--card:#111113;--tx:#f4f4f5;--mut:#9a9aa0;--gray:#2a2a2e;--bd:#242428;--ok:#15a34a}
@@ -400,6 +401,8 @@ details.adm-user>summary::-webkit-details-marker{display:none}
 .tl{display:flex;gap:12px;font-size:.84rem;overflow-wrap:anywhere}
 .tl>i{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
 .tl>div{flex:1;min-width:0;padding-bottom:14px;border-bottom:1px solid var(--l);margin-bottom:12px}
+body.smdya-on .srch,body.smdya-on #subs,body.smdya-on #q-res{display:none}
+.tk.from-push{outline:3px solid #ffc400;outline-offset:3px;border-radius:12px;scroll-margin-top:12px}
 </style>
 </head>
 <body>
@@ -571,6 +574,13 @@ details.adm-user>summary::-webkit-details-marker{display:none}
   <div class="row" style="margin-top:16px"><button class="btn sec" data-close="ov-res">Annuler</button><button class="btn red" id="m-ok">Envoyer</button></div>
 </div></div>
 
+<!-- Commentaire orienteur -->
+<div class="ov" id="ov-oc"><div class="card" role="dialog" aria-modal="true" aria-labelledby="oc-title">
+  <b id="oc-title">Commentaire pour le technicien</b>
+  <textarea id="oc-text" rows="4" maxlength="1000" placeholder="Votre commentaire"></textarea>
+  <div class="row" style="margin-top:16px"><button class="btn sec" data-close="ov-oc" type="button">Annuler</button><button class="btn red" id="oc-send" type="button">Envoyer</button></div>
+</div></div>
+
 <!-- Changement de mot de passe -->
 <div class="ov" id="ov-password"><div class="card" role="dialog" aria-modal="true" aria-labelledby="cp-title">
   <b id="cp-title">Changer le mot de passe</b>
@@ -630,8 +640,8 @@ MHOU-TA-KSARLKBIRMRINA1:1-0-4-58
 MHOU-TA-KSARKBIRORMVAL:1-0-12-11
 MNOT-KS-BASATINE:1-1-5-35
 MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
-const MOTIFS=['----','client bien connecte','contact errone','client injoignable','RDV','configuration routeur','normalisation pc','changement rj11','routeur défectueux','problème appareil fix','file isolé sur pc','file isolé sur transport','file isolé sur distribution','problème ip','problème navigation','port mauvaise','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','changement paire de distribution','changement branchement client','problème manchon','pc degrade'];
-const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave',admin:'Administrateur'};
+const MOTIFS=['----','client bien connecte','contact errone','client injoignable','RDV','configuration routeur','normalisation pc','changement rj11','routeur défectueux','problème appareil fix','file isolé sur pc','file isolé sur transport','file isolé sur distribution','problème ip','problème navigation','port mauvaise','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','changement paire de distribution','changement branchement client','problème manchon','pc degrade','changement rosace','client refuse intervention'];
+const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave',smdya:'SMDYA',admin:'Administrateur'};
 
 const $=s=>document.querySelector(s);
 function load(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -665,6 +675,39 @@ function isAndroidCordova(){
     return /Android/i.test(navigator.userAgent||'');
   }catch(e){return false}
 }
+/* Clic sur une notification : ouvrir directement le ticket concerné.
+   La demande est gardée tant que l'utilisateur n'est pas connecté. */
+let pushTarget=null,pushHighlight='';   // ticket encadré après un clic sur sa notification
+function onPushClick(e){
+  const d=(e&&e.notification&&e.notification.additionalData)||{};
+  pushTarget={id:String(d.ticket_id||'')};
+  openFromPush();
+}
+async function openFromPush(){
+  const target=pushTarget;
+  if(!target||!S.token||!S.user)return;
+  if(S.user.role==='smdya'){pushTarget=null;return}
+  try{
+    const r=await api({action:'getAll'});   // liste à jour avant d'ouvrir
+    if(!r.success)return;
+    S.tickets=r.tickets;S.techs=r.techs||[];HIST_TICKETS=null;cache();
+  }catch(e){/* hors ligne : on utilise la liste déjà chargée */}
+  if(pushTarget!==target||!S.user)return;
+  pushTarget=null;
+  clearSearch();
+  const t=target.id?get(target.id):null;
+  S.sub=!t?'open':t.status==='suspended'?'susp':isClosed(t)?'closed':'open';
+  if(t){
+    open.add(t.id);pushHighlight=t.id;
+    setTimeout(()=>{if(pushHighlight!==t.id)return;pushHighlight='';document.querySelectorAll('.tk.from-push').forEach(x=>x.classList.remove('from-push'))},15000);
+  }
+  searchPlaceholder();render();
+  if(!t){if(target.id)alert('Ce ticket n\'est plus dans vos listes.');return}
+  const find=()=>[...document.querySelectorAll('.tk')].find(x=>x.dataset.id===t.id);
+  let el=find();
+  if(!el){showSearchResults(t.nd,[t],'notification');el=find();if(el)el.classList.add('open')}
+  if(el&&el.scrollIntoView)el.scrollIntoView({block:'start',behavior:'smooth'});
+}
 function initPush(){
   if(pushInitDone||!isAndroidCordova())return;
   const OS=pushPlugin();
@@ -673,7 +716,7 @@ function initPush(){
     OS.initialize(ONESIGNAL_APP_ID);
     pushInitDone=true;
     if(OS.Notifications&&typeof OS.Notifications.addEventListener==='function'){
-      OS.Notifications.addEventListener('click',()=>{try{sync()}catch(e){}});
+      OS.Notifications.addEventListener('click',onPushClick);
     }
     // Session restaurée ou connexion déjà faite avant deviceready :
     // on (re)lie le téléphone au compte à chaque démarrage.
@@ -744,6 +787,7 @@ const REPEAT_LABEL='RÉPÉTÉ';   // texte affiché pour un ND déjà traité il
 const ago=ts=>{const d=Math.floor((Date.now()-ts)/86400000);return d<=0?"aujourd'hui":d===1?'hier':'il y a '+d+' jours'};
 const fmt=ts=>{const d=new Date(ts);return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
 const get=id=>S.tickets.find(t=>t.id===id);
+const hasHistory=()=>!!(S.user&&(S.user.role==='enr'||S.user.role==='iam'));   // History
 const prefix=p=>p.replace(/\d+-\d+$/,'');
 const opt=p=>`<option value="${esc(prefix(p))}">${esc(prefix(p))}</option>`;
 const portOptions='<option value="">Non renseigné</option><optgroup label="Indoor">'+INDOOR.map(opt).join('')+'</optgroup><optgroup label="Outdoor">'+OUTDOOR.map(opt).join('')+'</optgroup>';
@@ -776,6 +820,7 @@ function setSync(s,m){
 // Lecture : tickets visibles par cet utilisateur
 async function sync(){
   if(!S.token||busy||document.hidden)return;
+  if(S.user&&S.user.role==='smdya')return smLoad(true);
   try{
     const r=await api({action:'getAll'});
     if(!r.success)throw new Error(r.message);
@@ -888,6 +933,7 @@ function clearSession(){
   ocrReset(); // Efface les images et propositions OCR lors du changement de session.
   ['dk_token','dk_user','dk_tickets','dk_techs'].forEach(k=>{try{sessionStorage.removeItem(k)}catch(e){}});
   S.token='';S.user=null;S.tickets=[];S.techs=[];lastSnap='';pick=null;open.clear();S.day=null;S.dayRows=null;S.dayErr='';daySeq++;admReset();
+  SM.mode='day';SM.key='';SM.rows=null;SM.err='';SM.seq++;HIST_TICKETS=null;document.body.classList.remove('smdya-on');
 }
 function applyHeader(){
   const u=S.user;
@@ -913,7 +959,7 @@ function startSession(r){
   S.token=r.token;S.user={name:r.name,role:r.role,pushId:r.pushId||''};
   save('dk_token',S.token);save('dk_user',S.user);
   $('#ov-login').classList.remove('on');
-  S.sub='open';render();sync();
+  S.sub='open';render();sync();openFromPush();
   pushLogin(S.user.pushId,true);   // Android : lie le téléphone au compte
 }
 $('#logout').onclick=async()=>{
@@ -998,7 +1044,6 @@ function statusText(t){
 const missingFields=t=>[['nd','ND'],['contact','Contact'],['port','Port']].filter(([k])=>!String(t[k]??'').trim()).map(([,label])=>label);
 const showField=v=>String(v??'').trim()?esc(v):'<span class="missing-field">Non renseigné</span>';
 const formatMes=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v??''))?String(v).split('-').reverse().join('/'):String(v??'');
-const snaTag=t=>t.sna===true?'<span class="sna-tag">SNA</span>':'';
 // Colonnes tableau orienteur : 1 = oui, 0 = non.
 const sna01=t=>t.sna===true?'1':'0';
 const repete01=t=>t.repeatFrom?'1':'0';
@@ -1031,6 +1076,7 @@ function ticketFields(t){
     item('Type',type,t.type==='urgent'?'<span class="badge">URGENT</span>':esc(type)),
     item('Commentaire IAM',t.comment||'—'),item('Envoyé le',fmt(t.createdAt))
   ];
+  if(t.orientComment)fields.push(item('Commentaire Orienteur',t.orientComment));
   if(t.repeatFrom){
     const rep='dernier traitement le '+fmt(t.repeatFrom)+' ('+ago(t.repeatFrom)+')';
     fields.push(item(REPEAT_LABEL,rep,'<span class="rep-txt">'+esc(rep)+'</span>'));
@@ -1125,12 +1171,12 @@ function suspensionsOf(t){
     return [{at:t.result.at,actor:'—',motif:t.result.motif||''}];
   return [];
 }
-function suspBox(t){
+function suspBox(t,inHist){
   // Omar 2026-12-28 : motif de CHAQUE suspension visible (1re, 2e, 3e...).
   // Orienteur : partout. Autres roles : seulement sur ticket Suspendu
   // (partie Suspendus), pas de History/Suspensions ailleurs.
   if(!S.user)return '';
-  if(S.user.role!=='enr'&&t.status!=='suspended')return '';
+  if(S.user.role!=='enr'&&!(inHist&&hasHistory())&&t.status!=='suspended')return '';
   const L=suspensionsOf(t),A=t.actions||[];if(!L.length&&!A.length)return '';
   const acts=A.map(a=>'<div class="susp-line">↩ <span class="hist-when">'+esc(fmt(a.at))+'</span> — <b>'+esc(a.actor)+'</b>'+(a.role==='iam'?' (IAM)':a.role==='enr'?' (Orienteur)':'')+' — <b>'+esc(a.action)+'</b></div>').join('');
   return '<div class="susp-box"><b>⏸ Suspensions et actions</b>'+L.map((s,i)=>
@@ -1141,14 +1187,13 @@ const suspText=t=>suspensionsOf(t).map((s,i)=>(i+1)+') '+fmt(s.at)+' — Motif :
 function ticket(t,sub,actions,force,closed,showHist){
   const missing=missingFields(t);
   const warning=missing.length?'<span class="missing-tag">⚠ Informations manquantes : '+esc(missing.join(', '))+'</span>':'';
-  const repTag=t.repeatFrom?'<span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'';
   const cls=t.status==='valide'?'closed':t.status==='done'?'done':t.status==='suspended'?'susp':t.status==='rejected'?'rej':'';
   const det=ticketFields(t).map(f=>'<b>'+esc(f.label)+' :</b> '+f.html).join('<br>');
   const kcls=cls||(missing.length?'incomplete':'');
   const kebab=actions?`<div class="kebab-wrap"><button type="button" class="kebab ${kcls}" data-act="menu" aria-label="Actions" aria-haspopup="true" aria-expanded="${menuId===t.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="menu" role="menu">${actions}</div></div>`:'';
-  return `<div class="tk ${!closed&&(open.has(t.id)||force)?'open':''} ${menuId===t.id?'menu-open':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
-    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}${snaTag(t)}${t.status==='suspended'?'<span class="susp-tag">⏸ Suspendu</span>':''}${t.revertedAt&&t.status!=='suspended'?'<span class="rev-tag">↩ Retourné</span>':''}</div>
-    <div class="door"><div><div class="det">${det}${suspBox(t)}${showHist&&S.user&&S.user.role==='enr'?`<details class="hist-box" data-hist="${esc(t.id)}"><summary>🕘 History</summary><div class="hist-list">Chargement…</div></details>`:''}<div class="ticket-copy-line">${ticketCopyButton(t,sub)}</div></div></div></div></div></div>`;
+  return `<div class="tk ${!closed&&(open.has(t.id)||force)?'open':''} ${menuId===t.id?'menu-open':''} ${pushHighlight===t.id?'from-push':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
+    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${t.status==='suspended'?'<span class="susp-tag">⏸ Suspendu</span>':''}${t.revertedAt&&t.status!=='suspended'?'<span class="rev-tag">↩ Retourné</span>':''}</div>
+    <div class="door"><div><div class="det">${det}${suspBox(t,showHist)}${showHist&&hasHistory()?`<details class="hist-box" data-hist="${esc(t.id)}"><summary>🕘 History</summary><div class="hist-list">Chargement…</div></details>`:''}<div class="ticket-copy-line">${ticketCopyButton(t,sub)}</div></div></div></div></div></div>`;
 }
 
 function build(t){
@@ -1165,12 +1210,13 @@ function build(t){
       a=pick===t.id?`<div class="pick">${S.techs.length?'':'<span class="mut" style="padding:4px">Aucun technicien inscrit.</span>'}${S.techs.map(n=>`<button class="btn sm" data-act="assign" data-n="${esc(n)}">${esc(n)}</button>`).join('')}<button class="btn sec sm" data-act="pickx">Annuler</button></div>`:A('pick','Transférer');
     }
     if(t.status==='assigned'){s+='<br>→ '+esc(t.assignedTo);a=A('recall','Récupérer','sec')+A('closepar','Close par '+esc(t.assignedTo),'ok')} // Omar 2026-12-28 : orienteur ferme AU NOM du Bestrave assigne
+    if(t.assignedTo&&['assigned','rejected'].includes(t.status)&&pick!==t.id)a+=A('ocomment','Commentaire','sec');
     if(t.status==='done')s+='<br>✔ '+esc(t.assignedTo)+' a terminé';
-    if(t.status==='suspended'){s+='<br>⏸ Suspendu — chez '+esc(t.assignedTo);a=A('revert','Revert','sec')}
+    if(t.status==='suspended'){s+='<br>⏸ Suspendu — chez '+esc(t.assignedTo);a=A('revert','Revert','sec')+A('ocomment','Commentaire','sec')}
     return ticket(t,s,a);
   }
   const s={assigned:'Reçu le '+fmt(t.createdAt),done:'Envoyé — en attente de validation',suspended:'Suspendu — en attente de décision',rejected:'Non validé — à corriger'}[t.status];
-  const a={assigned:A('tdone','Transférer'),done:A('tedit','Modifier','sec'),rejected:A('tedit','Corriger','sec')}[t.status];
+  const a={assigned:A('tdone','Transférer'),done:A('tedit','Modifier','sec'),rejected:A('tedit','Corriger','sec'),suspended:A('revert','Revert','sec')}[t.status];
   return ticket(t,s,a);
 }
 
@@ -1184,7 +1230,7 @@ const sortTickets=L=>[...L].sort((a,b)=>(sortAsc?1:-1)*((a.createdAt||0)-(b.crea
    complete par ticket. Rechargee quand les tickets changent. */
 let HIST_TICKETS=null,HIST_LOADING=false;
 async function loadHistoryTickets(){
-  if(!S.user||S.user.role!=='enr')return; // History : orienteur seulement
+  if(!hasHistory())return; // History : orienteur et technicien IAM
   if(HIST_LOADING||!S.token)return;HIST_LOADING=true;
   try{
     const r=await api({action:'historyTickets'});
@@ -1199,6 +1245,8 @@ function render(){
   if(!S.user)return;
   paintSortBtn();
   applyHeader();
+  document.body.classList.toggle('smdya-on',S.user.role==='smdya');
+  if(S.user.role==='smdya'){smView();if(SM.rows===null)smLoad();return}
   const p=S.user.role,me=S.user.name;
   let V=sortTickets(S.tickets);
   if(p==='tech')V=V.filter(t=>t.assignedTo===me&&t.status!=='new');
@@ -1208,15 +1256,15 @@ function render(){
   // Ordre Omar 2026-12-28 : Non traités | Suspendus | History | Traités.
   // Correction meme jour : History UNIQUEMENT pour l'orienteur (enr),
   // seul a avoir les tableaux. IAM/Bestrave/admin : pas d'onglet History.
-  if(p!=='enr'&&S.sub==='history')S.sub='open';
-  $('#subs').innerHTML=tabBtn('open','Non traités',O.length)+tabBtn('susp','Suspendus',SUSP.length)+(p==='enr'?tabBtn('history','History',HIST_TICKETS?HIST_TICKETS.length:'…'):'')+tabBtn('closed','Traités',C.length)
+  if(!hasHistory()&&S.sub==='history')S.sub='open';
+  $('#subs').innerHTML=tabBtn('open','Non traités',O.length)+tabBtn('susp','Suspendus',SUSP.length)+(hasHistory()?tabBtn('history','History',HIST_TICKETS?HIST_TICKETS.length:'…'):'')+tabBtn('closed','Traités',C.length)
     +(p==='enr'?tabBtn('table','Tableau de non traités',O.length+SUSP.length):'')   // orienteur : tableau inclut les suspendus
     +(p==='admin'?tabBtn('admin','Administration',ADM.users?ADM.users.length:0):'');
   document.body.classList.toggle('adm-on',p==='admin'&&S.sub==='admin');
   if(p==='admin'&&S.sub==='admin'){adminRender();return}
   if(p==='enr'&&S.sub==='table'){$('#list').innerHTML=openTableView(sortTickets([...O,...SUSP]));return}
   if(p==='enr'&&S.sub==='closed'){$('#list').innerHTML=dayView(C);return}   // orienteur : tableau du jour + navigation par date
-  if(p==='enr'&&S.sub==='history'){
+  if(hasHistory()&&S.sub==='history'){
     if(!HIST_TICKETS){loadHistoryTickets();$('#list').innerHTML='<div class="empty">Chargement de History…</div>';return}
     $('#list').innerHTML=HIST_TICKETS.length?HIST_TICKETS.map(t=>ticket(t,statusText(t),'',false,true,true)).join(''):'<div class="empty">Aucun ticket dans History.</div>';
     return;
@@ -1282,13 +1330,70 @@ function closedTable(L){
   const tdDate=v=>`<td style="${TS}background:#fff;white-space:nowrap;min-width:105px;font-weight:bold">${v||'—'}</td>`;
   const rows=[...L].sort((a,b)=>((b.result&&b.result.at)||b.validatedAt)-((a.result&&a.result.at)||a.validatedAt)).map(t=>{
     const r=t.result||{};
-    return `<tr>${td(esc(t.nd)+snaTag(t))}${td(esc(t.contact))}${tdPort(esc(t.port))}${td(sna01(t))}${td(repete01(t))}${tdDate(dateSpecial(t))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(fmt(t.createdAt))}${td(clotureBestrave(t))}${td(esc(suspText(t)),1)}${td(validationLabel(t))}<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(t)}</td></tr>`;
+    return `<tr>${td(esc(t.nd))}${td(esc(t.contact))}${tdPort(esc(t.port))}${td(sna01(t))}${td(repete01(t))}${tdDate(dateSpecial(t))}${td(esc(t.assignedTo))}${td(esc(r.transport))}${td(esc(r.pc))}${td(esc(r.motif))}${td(esc(r.comment),1)}${td(fmt(t.createdAt))}${td(clotureBestrave(t))}${td(esc(suspText(t)),1)}${td(validationLabel(t))}<td class="copy-col" style="${TS}background:#fff">${ticketCopyButton(t)}</td></tr>`;
   }).join('');
   const head=['Nd','Contact','Port','SNA','Répété','Date SNA / Répété','Technicien','Transport','PC','Motif','Commentaire','Envoyé le','Clôturé le (Bestrave)','Suspensions','Validation'].map(th).join('')+'<th class="copy-col" style="'+TS+'background:#e9e9ec">Copie</th>';
   return `<div class="tw" style="background:#fff"><table id="cl-tbl" border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#000"><tr>${head}</tr>${rows}</table></div>`;
 }
 
 /* ===== Orienteur : tableau des NON traités, copiable en image (WhatsApp) ===== */
+/* ===== SMDYA : tableau Nd / Transport / PC + Couche NF, par jour ou par mois ===== */
+const SM={mode:'day',key:'',rows:null,err:'',seq:0};
+const smNowKey=()=>SM.mode==='day'?todayKey():todayKey().slice(0,7);
+const smKey=()=>SM.key||smNowKey();   // key vide = période en cours (suit le changement de jour)
+function smSet(mode,key){
+  SM.mode=mode;SM.key=key&&key<(mode==='day'?todayKey():todayKey().slice(0,7))?key:'';
+  SM.rows=null;SM.err='';smView();smLoad();
+}
+function smShift(n){
+  if(SM.mode==='day')return smSet('day',shiftDay(smKey(),n));
+  const [y,m]=smKey().split('-').map(Number);
+  smSet('month',ymd(new Date(y,m-1+n,1)).slice(0,7));
+}
+async function smLoad(quiet){
+  const my=++SM.seq,period=smKey();
+  try{
+    const r=await api({action:'getSmdya',period:period});
+    if(my!==SM.seq||!S.token||busy)return;
+    if(!r.success)throw new Error(r.message||'Erreur');
+    const same=!SM.err&&JSON.stringify(r.rows)===JSON.stringify(SM.rows);
+    SM.rows=r.rows;SM.err='';setSync('ok');
+    if(!quiet||!same)smView();
+  }catch(e){
+    if(my!==SM.seq||!S.token)return;
+    setSync(navigator.onLine?'err':'off',e.message);
+    if(!SM.rows){SM.rows=[];SM.err=navigator.onLine?(e.message||'Erreur'):'Hors ligne';smView()}
+  }
+}
+function smNf(id,done){
+  const t=(SM.rows||[]).find(x=>x.id===id);if(!t)return;
+  t.nfAt=done?Date.now():null;t.nfBy=done?S.user.name:'';smView();
+  send({action:'setNf',id:id,done:done?'1':'0'});   // en cas d'échec : alerte puis rechargement
+}
+function smView(){
+  if(!S.user||S.user.role!=='smdya')return;
+  const day=SM.mode==='day',k=smKey(),isNow=!SM.key,rows=SM.rows;
+  const tab=(m,l)=>`<button class="btn sm ${SM.mode===m?'':'sec'}" data-act="smmode" data-m="${m}" aria-pressed="${SM.mode===m}">${l}</button>`;
+  const bar=`<div class="dbar" style="flex-wrap:wrap">${tab('day','Jour')}${tab('month','Mois')}</div>
+  <div class="dbar" style="flex-wrap:wrap"><button class="btn sm sec" data-act="smprev" aria-label="Période précédente">‹</button><input type="${day?'date':'month'}" id="sm-pick" value="${k}" max="${smNowKey()}"><button class="btn sm sec" data-act="smnext" aria-label="Période suivante" ${isNow?'disabled':''}>›</button>${isNow?'':`<button class="btn sm sec" data-act="smnow">${day?"Aujourd'hui":'Ce mois'}</button>`}<button class="btn sm sec" data-act="smreload">Actualiser</button></div>`;
+  let body;
+  if(rows===null)body='<div class="empty">Chargement...</div>';
+  else if(SM.err)body=`<div class="empty">${esc(SM.err)}</div>`;
+  else if(!rows.length)body=`<div class="empty">Aucun ND traité ${day?'ce jour':'ce mois'}.</div>`;
+  else{
+    const th=x=>`<th style="${TS}background:#e9e9ec;font-weight:bold;white-space:nowrap">${x}</th>`;
+    const n=rows.filter(t=>t.nfAt).length;
+    const trs=rows.map(t=>{
+      const td=(v,extra='')=>`<td style="${TS}background:${t.nfAt?'#d9f2df':'#fff'};${extra}">${v}</td>`;
+      return '<tr>'+(day?'':td(esc(new Date(t.at).toLocaleDateString('fr-FR'))))
+        +td(esc(t.nd)||'—','white-space:nowrap;font-weight:bold')+td(esc(t.transport)||'—','overflow-wrap:anywhere')+td(esc(t.pc)||'—','overflow-wrap:anywhere')
+        +td(`<label style="display:flex;align-items:center;gap:6px;margin:0;color:#000;cursor:pointer;min-height:32px"><input type="checkbox" data-nf="${esc(t.id)}" ${t.nfAt?'checked':''} style="width:22px;height:22px;margin:0;flex:none">${t.nfAt?'<small>'+esc(fmt(t.nfAt))+'</small>':''}</label>`)+'</tr>';
+    }).join('');
+    body=`<p class="mut">Couche NF faite : ${n} / ${rows.length}</p><div class="tw" style="background:#fff"><table style="border-collapse:collapse;width:100%;background:#fff"><tr>${(day?[]:['Date']).concat(['Nd','Transport','PC','Couche NF']).map(th).join('')}</tr>${trs}</table></div>`;
+  }
+  $('#list').innerHTML=bar+body;
+}
+
 function openStatus(t){
   return {new:'En attente orienteur',assigned:'Assigné',done:'Traité — à valider',suspended:'Suspendu',rejected:'Non validé'}[t.status]||t.status||'';
 }
@@ -1296,7 +1401,7 @@ function openStatus(t){
 function openTableData(L){
   const head=['Nd','Contact','Port','Type','SNA','Répété','Date SNA / Répété','Commentaire IAM','Envoyé le','Clôturé le (Bestrave)','Statut','Technicien','Suspensions'];
   const rows=sortTickets(L).map(t=>[
-    (String(t.nd??'').trim()||'ND manquant')+(t.sna===true?' (SNA)':''),
+    String(t.nd??'').trim()||'ND manquant',
     String(t.contact??'').trim()||'Non renseigné',
     String(t.port??'').trim()||'Non renseigné',
     t.type==='urgent'?'URGENT':'Moyen',
@@ -1475,7 +1580,7 @@ async function viewTableauImage(btn){
 async function copyTable(btn){
   const el=$('#cl-tbl');if(!el)return;
   // Ne pas inclure les boutons de copie individuels dans le tableau destiné au mail.
-  const exportTable=el.cloneNode(true);exportTable.querySelectorAll('.copy-col,.sna-tag').forEach(c=>c.remove());
+  const exportTable=el.cloneNode(true);exportTable.querySelectorAll('.copy-col').forEach(c=>c.remove());
   const html=exportTable.outerHTML;
   const text=[...exportTable.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g,' ').trim()).join('\t')).join('\n');
   let ok=false;
@@ -2203,7 +2308,19 @@ $('#m-ok').onclick=()=>{
   else patchTicket(t,{...d,...(resMode==='closepar'?{closePar:1}:{}),status:['client injoignable','rdv','contact errone'].includes(String(d.motif||'').trim().toLowerCase())?'suspended':'done'});   // closePar: serveur enregistre la cloture au nom du Bestrave assigne
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('on'));
-$('#list').addEventListener('change',e=>{if(e.target.id==='d-pick'&&e.target.value)setDay(e.target.value)});
+$('#list').addEventListener('change',e=>{
+  if(e.target.id==='d-pick'&&e.target.value)setDay(e.target.value);
+  if(e.target.id==='sm-pick'&&e.target.value)smSet(SM.mode,e.target.value);
+  if(e.target.dataset.nf)smNf(e.target.dataset.nf,e.target.checked);
+});
+let ocId=null;
+$('#oc-send').onclick=()=>{
+  const t=get(ocId),comment=$('#oc-text').value.trim();
+  $('#ov-oc').classList.remove('on');
+  if(!t||comment===(t.orientComment||''))return;
+  t.orientComment=comment;cache();render();
+  send({action:'orientComment',id:t.id,comment:comment});
+};
 $('#sort-toggle').onclick=()=>{sortAsc=!sortAsc;try{localStorage.setItem('dk_sort_asc',sortAsc?'1':'0')}catch(e){}render()};
 $('#subs').onclick=e=>{const s=e.target.closest('[data-s]');if(s){S.sub=s.dataset.s;clearSearch();searchPlaceholder();render()}};
 
@@ -2223,6 +2340,11 @@ $('#list').addEventListener('click',e=>{
   if(a0==='dnext')return setDay(shiftDay(S.day||todayKey(),1));
   if(a0==='dtoday')return setDay(null);
   if(a0==='dcopy')return copyTable(el);
+  if(a0==='smmode')return smSet(el.dataset.m);
+  if(a0==='smprev')return smShift(-1);
+  if(a0==='smnext')return smShift(1);
+  if(a0==='smnow')return smSet(SM.mode);
+  if(a0==='smreload')return smLoad();
   if(a0==='tcopyexcel')return copyTableauExcel(el);
   if(a0==='tcopyimg')return copyTableauImage(el);
   if(a0==='tshareimg')return shareTableauImage(el);
@@ -2239,11 +2361,12 @@ $('#list').addEventListener('click',e=>{
   if(a==='pick'){pick=t.id;render();return placeMenu()}
   if(a==='pickx'){pick=null;render();return placeMenu()}
   if(a==='assign'){pick=null;return patchTicket(t,{assignedTo:el.dataset.n,status:'assigned'})}
+  if(a==='ocomment'){ocId=t.id;$('#oc-text').value=t.orientComment||'';$('#ov-oc').classList.add('on');$('#oc-text').focus();return}
   if(a==='iclose')return openRes(t,false,'iam');
   if(a==='closepar')return openRes(t,false,'closepar');
   if(a==='del'){if(confirm('Supprimer ce ticket de l’application ?\nIl sera archivé et pourra être restauré par l’administrateur.')){S.tickets=S.tickets.filter(x=>x.id!==t.id);open.delete(t.id);cache();render();send({action:'deleteTicket',id:t.id})}return}
   if(a==='recall')return patchTicket(t,{assignedTo:null,status:'new'});
-  if(a==='revert'){if(confirm('Retourner ce ticket suspendu au technicien Bestrave ?')){t.status='assigned';t.result=null;t.revertedAt=Date.now();cache();render();send({action:'revertTicket',id:t.id})}return}
+  if(a==='revert'){if(confirm(S.user.role==='tech'?'Reprendre ce ticket suspendu ? Il reviendra dans vos non traités.':'Retourner ce ticket suspendu au technicien Bestrave ?')){t.status='assigned';t.result=null;t.revertedAt=Date.now();cache();render();send({action:'revertTicket',id:t.id})}return}
   if(a==='valid'){t.validatedAt=Date.now();return patchTicket(t,{status:'valide'})}   // validatedAt généré par le serveur
   if(a==='invalid')return patchTicket(t,{status:'rejected'});
 });
@@ -2305,7 +2428,7 @@ function adminRender(){
     <div data-pane="users">
     <details class="adm-sec card adm-new"><summary>+ Créer un compte</summary>
       <label for="adm-new-role">Rôle</label>
-      <select id="adm-new-role"><option value="enr">Orienteur</option><option value="tech">Technicien Bestrave</option><option value="iam">Technicien IAM</option></select>
+      <select id="adm-new-role"><option value="enr">Orienteur</option><option value="tech">Technicien Bestrave</option><option value="iam">Technicien IAM</option><option value="smdya">SMDYA</option></select>
       <label for="adm-new-id">Identifiant (sans espace, ex : prenom.nom)</label>
       <input id="adm-new-id" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="prenom.nom">
       <label for="adm-new-name">Nom affiché</label>
@@ -2380,7 +2503,7 @@ function admRenderCounts(){
   const kpi=(i,n,l,col,go)=>`<${go?`button type="button" data-go="${go}"`:'div'} class="kpi" style="--c:${col}"><i>${admIc(i)}</i><span><b>${n}</b><span>${l}</span></span></${go?'button':'div'}>`;
   let acc=0;
   const arcs=total?st.map(([k,,col])=>{const p=v(k)*100/total,o=25-acc;acc+=p;return p?`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${o}"/>`:''}).join(''):'';
-  const roles=[['iam','Techniciens IAM','#ff3b4e'],['enr','Orienteurs','#3b82f6'],['tech','Techniciens Bestrav','#f59e0b']].map(([r,l,col])=>[l,u.filter(x=>x.role===r).length,col]);
+  const roles=[['iam','Techniciens IAM','#ff3b4e'],['enr','Orienteurs','#3b82f6'],['tech','Techniciens Bestrav','#f59e0b'],['smdya','SMDYA','#22c55e']].map(([r,l,col])=>[l,u.filter(x=>x.role===r).length,col]);
   const max=Math.max(1,...roles.map(x=>x[1]));
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{d,n:(ADM.events||[]).filter(e=>new Date(e.at).toDateString()===d.toDateString()).length}});
   const top=Math.max(1,...days.map(x=>x.n));
@@ -2418,7 +2541,7 @@ function admUserCard(u){
       +b('issue','Nouveau code')+b('reset','Réinitialiser le mot de passe')
       +b('revoke','Fermer les sessions');
   const ini=String(u.name||u.key).split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
-  return `<details class="adm-user" data-u="${esc(u.key)}"${ADM.open.has(String(u.key))?' open':''}><summary><span class="adm-av" style="--c:${({iam:'#ff5262',enr:'#60a5fa',tech:'#fbbf24'})[u.role]||'#d4d4d8'}">${esc(ini)}</span><span class="adm-who"><b>${esc(u.name)}</b><small>${esc(admRoleLabel(u.role))}</small></span><span>${tags}</span></summary><div class="adm-body"><div class="adm-meta">${meta}</div><div class="adm-acts">${acts}</div></div></details>`;
+  return `<details class="adm-user" data-u="${esc(u.key)}"${ADM.open.has(String(u.key))?' open':''}><summary><span class="adm-av" style="--c:${({iam:'#ff5262',enr:'#60a5fa',tech:'#fbbf24',smdya:'#22c55e'})[u.role]||'#d4d4d8'}">${esc(ini)}</span><span class="adm-who"><b>${esc(u.name)}</b><small>${esc(admRoleLabel(u.role))}</small></span><span>${tags}</span></summary><div class="adm-body"><div class="adm-meta">${meta}</div><div class="adm-acts">${acts}</div></div></details>`;
 }
 function admRenderUsers(){
   const box=$('#adm-users');if(!box)return;
@@ -2540,7 +2663,7 @@ async function doSearch(){
     showSearchResults(v,V.filter(t=>t.status==='suspended'&&ndPartial(t.nd,v)),'local');
     return;
   }
-  if(S.sub==='history'&&S.user&&S.user.role==='enr'){
+  if(S.sub==='history'&&hasHistory()){
     // History (orienteur seulement) : recherche partielle locale dans les tickets History
     // charges (meme visibilite par role, lecture seule, slide history).
     if(!HIST_TICKETS)await loadHistoryTickets();
