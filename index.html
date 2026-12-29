@@ -421,6 +421,7 @@ body.smdya-on .srch,body.smdya-on #subs,body.smdya-on #q-res{display:none}
       <div class="who-box"><span id="who"></span><span id="sync"></span></div>
       <div class="tb-act">
         <button class="btn red hide" id="b-new">+ Création</button>
+        <button id="web-notif" class="btn sm sec hide" type="button">🔔 Activer les notifications</button>
         <button id="change-password" class="hide" type="button" title="Changer le mot de passe"><span class="lo-t">Mot de passe</span></button>
         <button id="logout" class="hide" aria-label="Déconnexion" title="Déconnexion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg><span class="lo-t">Déconnexion</span></button>
       </div>
@@ -641,7 +642,7 @@ MHOU-TA-KSARKBIRORMVAL:1-0-12-11
 MNOT-KS-BASATINE:1-1-5-35
 MHOU-TA-KSARLKBIRMENZAH:1-0-12-41`.split('\n');
 const MOTIFS=['----','client bien connecte','contact errone','client injoignable','RDV','configuration routeur','normalisation pc','changement rj11','routeur défectueux','problème appareil fix','file isolé sur pc','file isolé sur transport','file isolé sur distribution','problème ip','problème navigation','port mauvaise','changement jarretière au niveau répartiteur','changement jarretière au niveau sr','changement paire de transport','changement paire de distribution','changement branchement client','problème manchon','pc degrade','changement rosace','client refuse intervention'];
-const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave',smdya:'SMDYA',admin:'Administrateur'};
+const ROLE={iam:'Technicien IAM',enr:'Orienteur',tech:'Technicien Bestrave',smdya:'SMDA',admin:'Administrateur'};
 
 const $=s=>document.querySelector(s);
 function load(k,d){try{const v=sessionStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
@@ -708,6 +709,41 @@ async function openFromPush(){
   if(!el){showSearchResults(t.nd,[t],'notification');el=find();if(el)el.classList.add('open')}
   if(el&&el.scrollIntoView)el.scrollIntoView({block:'start',behavior:'smooth'});
 }
+/* ===== Notifications dans le navigateur web (OneSignal Web SDK) =====
+   Uniquement hors Cordova et en HTTPS. Demande le fichier
+   OneSignalSDKWorker.js à côté de index.html. */
+let webPush=null;
+function paintWebNotif(){
+  const u=S.user;
+  $('#web-notif').classList.toggle('hide',!(webPush&&u&&u.role!=='smdya'&&!webPush.User.PushSubscription.optedIn));
+}
+function initWebPush(){
+  if(window.cordova||location.protocol!=='https:')return;
+  window.OneSignalDeferred=window.OneSignalDeferred||[];
+  window.OneSignalDeferred.push(async OS=>{
+    try{
+      if(!OS.Notifications.isPushSupported())return;
+      const dir=new URL('.',location.href).pathname;
+      OS.Notifications.addEventListener('click',onPushClick);
+      await OS.init({appId:ONESIGNAL_APP_ID,serviceWorkerPath:dir.slice(1)+'OneSignalSDKWorker.js',serviceWorkerParam:{scope:dir},
+        notificationClickHandlerMatch:'origin',notificationClickHandlerAction:'focus'});
+      webPush=OS;
+      OS.User.PushSubscription.addEventListener('change',paintWebNotif);
+      if(S.user&&S.user.pushId)await OS.login(S.user.pushId);
+      paintWebNotif();
+    }catch(e){console.error('OneSignal web',e)}
+  });
+  const sc=document.createElement('script');
+  sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';sc.defer=true;
+  document.head.appendChild(sc);
+}
+$('#web-notif').onclick=async()=>{
+  try{
+    await webPush.User.PushSubscription.optIn();   // ouvre la demande d'autorisation du navigateur
+    if(!webPush.Notifications.permission)alert('Notifications bloquées. Autorisez-les dans les paramètres du navigateur pour ce site.');
+  }catch(e){alert('Activation impossible. Réessayez.')}
+  paintWebNotif();
+};
 function initPush(){
   if(pushInitDone||!isAndroidCordova())return;
   const OS=pushPlugin();
@@ -727,12 +763,14 @@ function initPush(){
 }
 function pushLogin(pushId,askPermission){
   if(!pushId)return;
+  if(webPush){webPush.login(pushId).then(paintWebNotif).catch(e=>console.error(e));return}
   if(!pushInitDone){pushPendingId=pushId;pushPendingAsk=!!askPermission;initPush();return}
   const OS=pushPlugin();if(!OS)return;
   try{if(typeof OS.login==='function')OS.login(pushId)}catch(e){console.error('OneSignal login',e)}
   if(askPermission)maybeAskPushPermission();
 }
 function pushLogout(){
+  if(webPush){webPush.logout().catch(e=>console.error(e));return}
   const OS=pushPlugin();
   if(!pushInitDone||!OS)return;
   try{if(typeof OS.logout==='function')OS.logout()}catch(e){console.error('OneSignal logout',e)}
@@ -945,6 +983,7 @@ function applyHeader(){
   $('#logout').classList.toggle('hide',!u);
   $('#change-password').classList.toggle('hide',!u);
   $('#b-new').classList.toggle('hide',!(u&&(u.role==='iam'||u.role==='admin')));
+  paintWebNotif();
 }
 function showLogin(msg){
   clearSession();applyHeader();document.body.classList.remove('adm-on');
@@ -1171,6 +1210,7 @@ function suspensionsOf(t){
     return [{at:t.result.at,actor:'—',motif:t.result.motif||''}];
   return [];
 }
+const snaTag=t=>t.sna===true?'<span class="sna-tag">SNA</span>':'';
 function suspBox(t,inHist){
   // Omar 2026-12-28 : motif de CHAQUE suspension visible (1re, 2e, 3e...).
   // Orienteur : partout. Autres roles : seulement sur ticket Suspendu
@@ -1187,12 +1227,13 @@ const suspText=t=>suspensionsOf(t).map((s,i)=>(i+1)+') '+fmt(s.at)+' — Motif :
 function ticket(t,sub,actions,force,closed,showHist){
   const missing=missingFields(t);
   const warning=missing.length?'<span class="missing-tag">⚠ Informations manquantes : '+esc(missing.join(', '))+'</span>':'';
+  const repTag=t.repeatFrom?'<span class="rep-tag">↻ '+REPEAT_LABEL+'</span>':'';
   const cls=t.status==='valide'?'closed':t.status==='done'?'done':t.status==='suspended'?'susp':t.status==='rejected'?'rej':'';
   const det=ticketFields(t).map(f=>'<b>'+esc(f.label)+' :</b> '+f.html).join('<br>');
   const kcls=cls||(missing.length?'incomplete':'');
   const kebab=actions?`<div class="kebab-wrap"><button type="button" class="kebab ${kcls}" data-act="menu" aria-label="Actions" aria-haspopup="true" aria-expanded="${menuId===t.id}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><div class="menu" role="menu">${actions}</div></div>`:'';
   return `<div class="tk ${!closed&&(open.has(t.id)||force)?'open':''} ${menuId===t.id?'menu-open':''} ${pushHighlight===t.id?'from-push':''}" data-id="${esc(t.id)}"><div class="main">${kebab}
-    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${t.status==='suspended'?'<span class="susp-tag">⏸ Suspendu</span>':''}${t.revertedAt&&t.status!=='suspended'?'<span class="rev-tag">↩ Retourné</span>':''}</div>
+    <div class="bar ${cls} ${t.type==='urgent'?'urg':''} ${missing.length?'incomplete':''}" data-act="toggle"><span class="nd">${esc(t.nd)||'ND manquant'}</span><span class="sub">${sub}</span>${warning}${repTag}${snaTag(t)}${t.status==='suspended'?'<span class="susp-tag">⏸ Suspendu</span>':''}${t.revertedAt&&t.status!=='suspended'?'<span class="rev-tag">↩ Retourné</span>':''}</div>
     <div class="door"><div><div class="det">${det}${suspBox(t,showHist)}${showHist&&hasHistory()?`<details class="hist-box" data-hist="${esc(t.id)}"><summary>🕘 History</summary><div class="hist-list">Chargement…</div></details>`:''}<div class="ticket-copy-line">${ticketCopyButton(t,sub)}</div></div></div></div></div></div>`;
 }
 
@@ -2428,7 +2469,7 @@ function adminRender(){
     <div data-pane="users">
     <details class="adm-sec card adm-new"><summary>+ Créer un compte</summary>
       <label for="adm-new-role">Rôle</label>
-      <select id="adm-new-role"><option value="enr">Orienteur</option><option value="tech">Technicien Bestrave</option><option value="iam">Technicien IAM</option><option value="smdya">SMDYA</option></select>
+      <select id="adm-new-role"><option value="enr">Orienteur</option><option value="tech">Technicien Bestrave</option><option value="iam">Technicien IAM</option><option value="smdya">SMDA</option></select>
       <label for="adm-new-id">Identifiant (sans espace, ex : prenom.nom)</label>
       <input id="adm-new-id" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="prenom.nom">
       <label for="adm-new-name">Nom affiché</label>
@@ -2503,7 +2544,7 @@ function admRenderCounts(){
   const kpi=(i,n,l,col,go)=>`<${go?`button type="button" data-go="${go}"`:'div'} class="kpi" style="--c:${col}"><i>${admIc(i)}</i><span><b>${n}</b><span>${l}</span></span></${go?'button':'div'}>`;
   let acc=0;
   const arcs=total?st.map(([k,,col])=>{const p=v(k)*100/total,o=25-acc;acc+=p;return p?`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${o}"/>`:''}).join(''):'';
-  const roles=[['iam','Techniciens IAM','#ff3b4e'],['enr','Orienteurs','#3b82f6'],['tech','Techniciens Bestrav','#f59e0b'],['smdya','SMDYA','#22c55e']].map(([r,l,col])=>[l,u.filter(x=>x.role===r).length,col]);
+  const roles=[['iam','Techniciens IAM','#ff3b4e'],['enr','Orienteurs','#3b82f6'],['tech','Techniciens Bestrav','#f59e0b'],['smdya','SMDA','#22c55e']].map(([r,l,col])=>[l,u.filter(x=>x.role===r).length,col]);
   const max=Math.max(1,...roles.map(x=>x[1]));
   const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{d,n:(ADM.events||[]).filter(e=>new Date(e.at).toDateString()===d.toDateString()).length}});
   const top=Math.max(1,...days.map(x=>x.n));
@@ -2740,6 +2781,7 @@ function setToday(){
   $('#today').textContent=d.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
 }
 setToday();
+initWebPush();
 // Démarrage : écran de connexion, ou affichage immédiat depuis le cache puis synchronisation
 if(S.token&&S.user){render();sync()}else{showLogin()}
 setInterval(sync,POLL_MS);
